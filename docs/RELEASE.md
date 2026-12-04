@@ -37,7 +37,9 @@ ID and not notarized, and nothing in the repository calls them that.
 - Semantic versioning: a major version for setting changes that can't be migrated (none so far;
   `SettingsStore` migrates old files), a minor version for features, a patch version for fixes.
 - Release tags are `v<version>`. The release workflow refuses a tag that doesn't match `VERSION`.
-- `CHANGELOG.md` follows Keep a Changelog. The section `## [<version>]` becomes the release notes.
+- `CHANGELOG.md` follows Keep a Changelog. The section `## [<version>]` becomes the release notes
+  (`scripts/release-notes.sh <version>` prints them). Use only headings, paragraphs and flat lists
+  there: the script joins wrapped lines, because GitHub keeps single line breaks in release notes.
 
 ## Building a release by hand
 
@@ -81,9 +83,9 @@ What `package.sh` does:
    a step fails) and stores the notarization credentials.
 5. Builds the universal app and packages it, verifies the checksums and the DMG, and for Developer
    ID builds checks with `spctl` and `stapler`.
-6. Writes the release notes: for ad-hoc builds, a notice at the top that the build isn't signed
-   with a Developer ID or notarized and how to open it; then the CHANGELOG section; then install
-   instructions.
+6. Writes the release notes with `scripts/release-notes.sh`: for ad-hoc builds, a notice at the
+   top that the build isn't signed with a Developer ID or notarized and how to open it; then the
+   CHANGELOG section; then install instructions.
 7. Creates a **draft** release with the DMG, ZIP and SHA256SUMS, marked as a pre-release for
    versions below 1.0. It refuses to run if a release for that tag already exists.
 
