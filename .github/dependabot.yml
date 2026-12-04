@@ -1,0 +1,10 @@
+# Dually has no package dependencies. The only third-party code it runs is GitHub Actions in its
+# workflows, pinned to commit SHAs; Dependabot proposes updates to those pins.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: CI

@@ -1,0 +1,44 @@
+name: Bug report
+description: Something doesn't work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If sound is stuck or silent right now, press ⌃⌥⌘R (emergency reset) or quit Dually: every app plays normally again.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Play music in Spotify
+        2. Start a Zoom call
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: apps
+    attributes:
+      label: Apps and devices involved
+      description: For example "Teams call + Spotify, AirPods Pro, MacBook microphone".
+  - type: input
+    id: versions
+    attributes:
+      label: Dually and macOS versions, Mac model
+      description: Dually's version is in Settings → About. macOS is in Apple menu → About This Mac.
+      placeholder: Dually 0.1.0, macOS 26.1, MacBook Air M3
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics report
+      description: Settings → Diagnostics → Copy Report, then paste here. It lists device and app names; remove anything you'd rather not share.
+      render: text
