@@ -9,6 +9,8 @@
 A free menu bar app for macOS that gives every app its own volume, output and EQ,<br>
 and stops calls from turning the rest of your audio down.
 
+**[getdually.vercel.app](https://getdually.vercel.app)**
+
 [![CI](https://github.com/hsingla378/dually/actions/workflows/ci.yml/badge.svg)](https://github.com/hsingla378/dually/actions/workflows/ci.yml)
 ![macOS 14.2 or later](https://img.shields.io/badge/macOS-14.2%2B-blue)
 ![Apple silicon and Intel](https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-universal-blue)
