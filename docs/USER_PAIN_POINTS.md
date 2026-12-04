@@ -1,4 +1,4 @@
-# Mezzo: User Pain Points Research
+# Dually: User Pain Points Research
 
 **Research date:** 2026-12-04
 **Scope:** Mac audio management (per-app volume, anti-ducking, routing, EQ, Bluetooth mic quality, profiles), macOS 14 to 26.
@@ -237,7 +237,7 @@ All were open on 2026-12-04 per the GitHub API (list queried 2026-12-04).
 
 ---
 
-## 13. Implications for Mezzo: top 15 requirements
+## 13. Implications for Dually: top 15 requirements
 
 Priority is by strength of evidence and by how much the issue could sink the product. P0 = launch blocker, P1 = launch goal, P2 = soon after.
 

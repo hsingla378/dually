@@ -1,12 +1,16 @@
 # Changelog
 
-All notable changes to Mezzo. The format follows [Keep a Changelog](https://keepachangelog.com/),
+All notable changes to Dually. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [0.1.0] - Unreleased
 
 First version. Not yet signed with a Developer ID or notarized, so treat it as a development
 build (see docs/INSTALLATION.md).
+
+Dually was called Mezzo during development. Development builds of Mezzo move over automatically:
+Dually copies their settings once and leaves the old folder in place (see "Moving from Mezzo" in
+docs/INSTALLATION.md). macOS asks for the audio permission again because the app's identity changed.
 
 ### Added
 - Menu bar mixer: per-app volume from 0 to 400 % (boost has a look-ahead limiter), mute, balance,
@@ -18,7 +22,7 @@ build (see docs/INSTALLATION.md).
 - Per-app output routing: follow the app, always the system output, a preferred device with
   fallback, or several devices at once.
 - Equalizer: 10-band graphic and 10-band parametric, system-wide, per output device and per app,
-  with 17 built-in presets, your own presets, and import/export (Mezzo JSON, AutoEQ / Equalizer APO
+  with 17 built-in presets, your own presets, and import/export (Dually JSON, AutoEQ / Equalizer APO
   text). Effects: night mode (compressor), loudness levelling, stereo width.
 - Devices: system output and input pickers, output volume and mute, software volume, balance, mono
   and EQ per output device, output and input priority with automatic switching.
@@ -28,7 +32,8 @@ build (see docs/INSTALLATION.md).
   device is connected, or on a schedule, with "go back when it ends".
 - Global shortcuts (no Accessibility permission needed): show panel, mute microphone, anti-ducking
   on/off, emergency reset (⌃⌥⌘R).
-- `mezzo://` URLs for the Shortcuts app and scripts.
+- `dually://` URLs for the Shortcuts app and scripts. Links can mute the microphone but can't unmute
+  it unless you allow that in Settings → Shortcuts, because any app or web page can open a link.
 - Reliability: sleep/wake and user-switch handling, watchdog for stalled pipelines, crash-loop
   safe mode (or hold Shift at launch), emergency reset, clean release of every app on quit.
 - Onboarding, diagnostics with a copyable report, open at login, reset all settings, and
@@ -38,9 +43,25 @@ build (see docs/INSTALLATION.md).
   refused.
 - Build, package (ZIP, DMG, SHA256SUMS), CI and a draft-only release workflow ready for
   Developer ID signing and notarization.
-- `mezzo-lab`, a developer tool that measures the engine on a loopback device: onset, anti-ducking,
+- `dually-lab`, a developer tool that measures the engine on a loopback device: onset, anti-ducking,
   CPU and memory, and a soak test for leaks and leftover taps.
 
+### Security
+- No network code, analytics or accounts. Audio is processed in memory and never recorded or saved.
+- One permission (System Audio Recording) and one entitlement (audio input, for Developer ID builds).
+- `dually://` links can't unmute the microphone unless you allow it (Settings → Shortcuts).
+- Anti-ducking uses `AudioDeviceDuck`, a function macOS has but doesn't document. If a future macOS
+  removes it, Dually says "Anti-ducking unavailable" and the other features keep working.
+
+### Testing status
+- 108 automated tests pass (DSP measured with real signals, the pipeline planner, settings, presets,
+  links, output mapping). The engine was measured on a loopback device: anti-ducking held the level
+  through a simulated call, memory stayed flat over long runs, and a crash released every app.
+- Not yet checked with real call apps (FaceTime, Zoom, Teams, WhatsApp), two calls at once,
+  Bluetooth headsets, sleep and wake, or a day of normal use. Tested on macOS 26.6.2 on Apple silicon
+  only. docs/FEATURES.md lists what has been verified and how.
+
 ### Known issues
-- See docs/KNOWN_LIMITATIONS.md. Most features still need checks with real call apps and hardware;
-  docs/FEATURES.md lists what has been verified and how.
+- Not signed with a Developer ID or notarized: macOS asks you to allow Dually the first time.
+- About a second of ducking when a call starts in "During calls" mode.
+- See docs/KNOWN_LIMITATIONS.md for the full list.

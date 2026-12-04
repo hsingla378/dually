@@ -1,7 +1,10 @@
 # Audio engine experiments (proof of concept)
 
-All numbers below were measured, not estimated, on 2026-12-04 with `mezzo-lab` (`Sources/MezzoLab`).
+All numbers below were measured, not estimated, on 2026-12-04 with `dually-lab` (`Sources/DuallyLab`).
 Reproduce any run with `scripts/build-lab.sh` then `scripts/lab.sh <command> ...`.
+
+These runs were made when the project was still called Mezzo (the tool was `mezzo-lab`). The names
+below are the current ones; the code measured is the same.
 
 **Machine:** MacBook Air M5, macOS 26.6.2 (25G83), Swift 6.3.2.
 
@@ -33,7 +36,7 @@ unless stated.
 
 ## Production engine experiments (E11–E13)
 
-These drive the production `AudioEngine` (`Sources/MezzoAudio`) rather than lab-only code:
+These drive the production `AudioEngine` (`Sources/DuallyAudio`) rather than lab-only code:
 `scripts/lab.sh engine-check ...` and `scripts/lab.sh mute-check ...`. The engine is restricted to
 the lab's own child processes, so the user's apps are never touched. A separate child process
 records the loopback input level every IO cycle; the timelines below are 20 ms bins.
@@ -47,20 +50,20 @@ records the loopback input level every IO cycle; the timelines below are 20 ms b
 | E12 | Tap with `muteBehavior = .muted`, nobody reading it | App stays fully audible (−23.0 dB) | A tap only mutes while it is read: an idle app cannot be pre-muted without running IO |
 | E12b | Rendering pipeline started while that tap exists, then the tap destroyed | 20 ms gap, then −43.0 dB, no glitch on removal | Pipelines can hand over between taps cleanly |
 | E12c | Pipeline destroyed | Back to −23.0 dB within one 20 ms bin | Releasing an app is immediate |
-| E13a | Anti-ducking `duringCalls` (default): media playing, a call app starts voice processing | Ducking ramps −23 → −53 dB over ~320 ms from VPIO start; Core Audio reports the call app's mic use ~0.67 s after VPIO starts; Mezzo restores −23.0 dB ~0.9 s after VPIO start and holds it for the rest of the call and after | Works. One short dip at call start, bounded by how late macOS reports the microphone use |
-| E13b | Anti-ducking `always`: same | Never ducked. While the call app set up voice processing on the same device, Mezzo's pipeline had ~2 s of dropouts (device reconfiguration); then −23.0 dB | No dip, but a call-setup glitch on this virtual device. Default stays `duringCalls`; `always` is offered with this trade-off and needs a check on real hardware (docs/TESTING.md) |
+| E13a | Anti-ducking `duringCalls` (default): media playing, a call app starts voice processing | Ducking ramps −23 → −53 dB over ~320 ms from VPIO start; Core Audio reports the call app's mic use ~0.67 s after VPIO starts; Dually restores −23.0 dB ~0.9 s after VPIO start and holds it for the rest of the call and after | Works. One short dip at call start, bounded by how late macOS reports the microphone use |
+| E13b | Anti-ducking `always`: same | Never ducked. While the call app set up voice processing on the same device, Dually's pipeline had ~2 s of dropouts (device reconfiguration); then −23.0 dB | No dip, but a call-setup glitch on this virtual device. Default stays `duringCalls`; `always` is offered with this trade-off and needs a check on real hardware (docs/TESTING.md) |
 
-Also measured: while a pipeline renders, Mezzo's own process reports `isRunningInput = true`
+Also measured: while a pipeline renders, Dually's own process reports `isRunningInput = true`
 (it reads the tap) but lists no input *devices*. The aggregate's sub-device inputs are switched off
-with `kAudioDevicePropertyIOProcStreamUsage`, so Mezzo never opens a microphone.
+with `kAudioDevicePropertyIOProcStreamUsage`, so Dually never opens a microphone.
 
-## Decision: how Mezzo prevents ducking
+## Decision: how Dually prevents ducking
 
-1. **Media and notification apps are tapped with `mutedWhenTapped`** and re-rendered by Mezzo's
+1. **Media and notification apps are tapped with `mutedWhenTapped`** and re-rendered by Dually's
    private aggregate pipeline (the same pipeline that provides per-app volume and EQ).
-2. **Mezzo holds an `AudioDeviceDuck(device, 0.999, nil, 0)` request on each output device it renders
+2. **Dually holds an `AudioDeviceDuck(device, 0.999, nil, 0)` request on each output device it renders
    to** while anti-ducking is enabled. 0.999 means others are "ducked" by −0.009 dB, which is
-   inaudible. The request makes coreaudiod treat Mezzo as a ducker, and a ducker is never ducked.
+   inaudible. The request makes coreaudiod treat Dually as a ducker, and a ducker is never ducked.
    It is released with `AudioDeviceDuck(device, 1.0, nil, 0)`.
 3. **Call apps in a call are never tapped.** Their own audio is never ducked anyway, and leaving it
    alone protects their echo cancellation.
@@ -75,10 +78,10 @@ with `kAudioDevicePropertyIOProcStreamUsage`, so Mezzo never opens a microphone.
   appears in the macOS 26.5 SDK's `CoreAudio.tbd`).
 - Chromium, Firefox and WebKit use it.
 
-Mezzo looks it up at runtime with `dlsym`, so a future macOS that removes it degrades gracefully:
+Dually looks it up at runtime with `dlsym`, so a future macOS that removes it degrades gracefully:
 anti-ducking reports "unavailable" and nothing crashes. It is used because the public-API
 alternative (E8) can blast audio at the end of a call. It is one of two undocumented functions in
-Mezzo; the other is a read-only lookup used to group helper processes under their app. Both are
+Dually; the other is a read-only lookup used to group helper processes under their app. Both are
 described in `docs/SECURITY.md` and `docs/KNOWN_LIMITATIONS.md`.
 
 ## Other facts established

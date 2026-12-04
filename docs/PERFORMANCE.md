@@ -10,7 +10,7 @@ unless it says otherwise. CPU is a percentage of **one core**.
 
 ### The app at idle
 
-Mezzo.app was started in safe mode, so it ran with processing off: menu bar item, engine
+Dually.app was started in safe mode, so it ran with processing off: menu bar item, engine
 listeners, no pipelines.
 
 | Measure | Value | How |
@@ -61,7 +61,7 @@ emergency reset every fourth cycle. After the fix described in [TESTING.md](TEST
 
 ### Onset and handover (from [EXPERIMENTS.md](EXPERIMENTS.md))
 
-| Situation | Unprocessed audio before Mezzo takes over |
+| Situation | Unprocessed audio before Dually takes over |
 |---|---|
 | First sound after launch (permission not yet confirmed) | 105–233 ms, once per launch |
 | An app starts playing, permission confirmed | ~40 ms, then ~40 ms of silence while the pipeline starts |
@@ -72,7 +72,7 @@ emergency reset every fourth cycle. After the fix described in [TESTING.md](TEST
 ## Why it is cheap
 
 - **Only adjusted apps are processed.** An app at 100 % with no EQ, routing or effects is never
-  tapped. With default settings and no call, Mezzo processes nothing.
+  tapped. With default settings and no call, Dually processes nothing.
 - **No polling.** Core Audio property listeners drive everything. The watchdog runs only while
   pipelines exist (1 s; 50 ms while confirming the permission).
 - **The DSP skips work.** A flat EQ band is skipped, so a neutral chain costs almost nothing. The
@@ -84,7 +84,7 @@ emergency reset every fourth cycle. After the fix described in [TESTING.md](TEST
 
 ## Latency
 
-The processed path adds the time it takes to go through Mezzo's aggregate device: roughly one IO
+The processed path adds the time it takes to go through Dually's aggregate device: roughly one IO
 buffer of the output device (about 10 ms at 512 frames and 48 kHz), plus the limiter's fixed
 1.5 ms look-ahead. End-to-end latency through a pipeline **has not been measured yet**. Bluetooth
 outputs add their own (large) latency either way. Other projects report about 20–30 ms added for
@@ -104,7 +104,7 @@ lip sync when processed. Check this as part of Scenario I.
 ## Reproducing
 
 ```bash
-MEZZO_LAB_CONFIG=release scripts/build-lab.sh
+DUALLY_LAB_CONFIG=release scripts/build-lab.sh
 scripts/lab.sh list                                        # find a silent loopback device's UID
 scripts/lab.sh perf --device <UID> --apps 4 --seconds 15
 scripts/lab.sh perf --device <UID> --apps 4 --seconds 15 --effects 1

@@ -1,9 +1,9 @@
 # Testing
 
-Mezzo is tested in three layers:
+Dually is tested in three layers:
 
 1. **Unit tests** for everything that decides or computes. They need no audio hardware.
-2. **`mezzo-lab`**, which drives the *real* engine against its own child processes on a silent
+2. **`dually-lab`**, which drives the *real* engine against its own child processes on a silent
    loopback device, and measures what comes out.
 3. **Manual procedures** for anything that needs real apps, real calls, hardware, permissions or
    ears.
@@ -20,15 +20,16 @@ scripts/test.sh
 ```
 
 That's `swift test` plus the framework paths that Swift Testing needs when only the Command Line
-Tools are installed. On 2026-12-04: **93 tests in 14 suites, all passing** (about 0.5 s).
+Tools are installed. On 2026-12-04, after the rename to Dually: **108 tests in 16 suites, all passing**
+(about 0.5 s). Before the rename the suite had 93 tests in 14 suites.
 
 | Suite | Tests | What it protects |
 |---|---:|---|
-| Planner: when Mezzo touches an app | 6 | Neutral apps are never tapped; silent apps are released; Mezzo never taps itself; the master switch releases everything |
+| Planner: when Dually touches an app | 6 | Neutral apps are never tapped; silent apps are released; Dually never taps itself; the master switch releases everything |
 | Planner: anti-ducking | 9 | During a call every other playing app is protected; the call app is left alone; Off lets macOS duck; Always protects before the call; global and per-app call levels |
 | Planner: permission safety | 2 | Until audio is confirmed, plans are non-muting probes; once confirmed, they render |
 | Planner: routing | 10 | Follow app, system output, preferred with fallback, several devices; aggregates skipped with a reason; device EQ only affects apps on that device |
-| Call detection | 4 | Mic use means a call; ignored services and "never counts" apps don't; Mezzo itself doesn't; the manual override wins |
+| Call detection | 4 | Mic use means a call; ignored services and "never counts" apps don't; Dually itself doesn't; the manual override wins |
 | Composition | 4 | Gains multiply, EQ layers concatenate, app balance wins over device balance, effects map to DSP stages, values survive conversion to the C block |
 | Settings persistence | 6 | Round trip; file is 0600; defaults aren't written; missing or malformed fields fall back to defaults; a corrupt file is moved aside, not deleted; a newer schema is backed up |
 | EQ presets | 10 | AutoEQ parsing and round trip; refusing non-EQ text and too many filters; fresh IDs on import; built-ins never clip by design; **extreme or non-numeric values are clamped** (text, JSON and settings) |
@@ -38,16 +39,18 @@ Tools are installed. On 2026-12-04: **93 tests in 14 suites, all passing** (abou
 | Biquad design | 4 | Bell, shelves and high-pass measure what they should; extreme parameters stay finite |
 | Processing chain | 15 | Neutral is transparent; volume, mute ramps, smoothness; boosts never exceed the ceiling; a +6 dB bell measures +6 dB; preamp, balance, mono, compressor, loudness; NaN and Inf are scrubbed; silence stays silent; meters |
 | Limiter guarantees | 2 | Single-sample spikes at every position and +12 dB random noise never exceed the ceiling |
+| dually:// links | 9 | Every command parses; scheme and command are case-insensitive; unknown schemes, commands and arguments are ignored; profile names are decoded and cut to 200 characters; **links can always mute but can't unmute the microphone unless the user allowed it**, including `toggle-mic` while muted; other commands are unaffected; older settings files keep unmuting off |
+| Rename from Mezzo | 6 | Settings are copied once from the old folder, which is left untouched; existing Dually settings are never overwritten; nothing happens without old settings; preset files exported by Mezzo still import; exports use the new format name |
 
 The DSP tests measure real signals: they generate sines and noise, run the chain, and measure the
 output.
 
-## 2. Lab tests (`mezzo-lab`)
+## 2. Lab tests (`dually-lab`)
 
-`mezzo-lab` is a small app (`Sources/MezzoLab`). It is built and run separately from Mezzo:
+`dually-lab` is a small app (`Sources/DuallyLab`). It is built and run separately from Dually:
 
 ```bash
-scripts/build-lab.sh                                   # MEZZO_LAB_CONFIG=release for timing runs
+scripts/build-lab.sh                                   # DUALLY_LAB_CONFIG=release for timing runs
 scripts/lab.sh list                                    # devices and audio processes
 scripts/lab.sh engine-check --device <UID> --scenario onset --volume 0.1
 scripts/lab.sh engine-check --device <UID> --scenario antiduck
@@ -72,7 +75,7 @@ Results so far are in [EXPERIMENTS.md](EXPERIMENTS.md) (E0–E13) and [PERFORMAN
 ## 3. UI rendering
 
 ```bash
-swift build && .build/debug/Mezzo --render-ui /tmp/mezzo-ui
+swift build && .build/debug/Dually --render-ui /tmp/dually-ui
 ```
 
 This draws the panel (light and dark), every settings tab and onboarding into PNGs, using sample
@@ -106,8 +109,8 @@ Status key:
 
 Before running any of them:
 
-- Build and install: `scripts/build-app.sh && cp -R .build/app/Mezzo.app /Applications/`.
-- Open Mezzo, finish onboarding and allow System Audio Recording.
+- Build and install: `scripts/build-app.sh && cp -R .build/app/Dually.app /Applications/`.
+- Open Dually, finish onboarding and allow System Audio Recording.
 - Keep Settings → Diagnostics open in a second window if you can. Its event list shows what the
   engine did, and **Copy Report** captures it.
 - Use headphones for call scenarios, so un-ducked media doesn't feed into the call's microphone.
@@ -121,7 +124,7 @@ Before running any of them:
    YouTube is back at its normal level and stays there. A brief dip at the very start is expected
    (E13a).
 5. In the panel, lower the browser to 50 %. **Expect:** only YouTube gets quieter.
-6. Change WhatsApp's own volume. Use WhatsApp's control, or Mezzo's row if you set one for it.
+6. Change WhatsApp's own volume. Use WhatsApp's control, or Dually's row if you set one for it.
    **Expect:** only the call gets quieter. The browser is unchanged.
 7. Ask the other person whether they hear YouTube or an echo. With headphones, they shouldn't.
 
@@ -143,7 +146,7 @@ cause wasn't found, and the next runs, both before and after the day's listener 
 5. Adjust WhatsApp, Teams and the media separately. **Expect:** each changes only itself.
 
 Teams uses the microphone only once you answer. If Teams opens the microphone while it rings, it
-counts as a call participant too, and Mezzo leaves its audio alone. Its ringtone is then not ducked
+counts as a call participant too, and Dually leaves its audio alone. Its ringtone is then not ducked
 in the first place.
 
 ### Scenario C: Spotify, then a call, then hang up
@@ -154,7 +157,7 @@ in the first place.
 4. End the call. **Expect:** about 1.5 s later Spotify is back at 60 %, with no burst louder than
    60 %.
 5. Repeat with anti-ducking **Off**. **Expect:** macOS ducks Spotify during the call and restores it
-   afterwards. Mezzo doesn't interfere.
+   afterwards. Dually doesn't interfere.
 6. Repeat with **Always**. **Expect:** no dip even at the moment the call starts. Note any crackle
    while the call connects (E13b saw ~2 s of dropouts on the virtual device).
 
@@ -194,7 +197,7 @@ in the first place.
 
 ### Scenario G: sleep and wake
 
-1. Play music through Mezzo with a non-default setting (for example 50 %).
+1. Play music through Dually with a non-default setting (for example 50 %).
 2. Close the lid or choose Apple menu → Sleep. Wait 30 s. Wake the Mac.
 3. **Expect:** about 1.5 s after wake, the app plays at 50 % again. No app stays silent.
    Diagnostics shows "Suspended for sleep" and the rebuild.
@@ -204,16 +207,16 @@ in the first place.
 
 **Automated part (✅ 2026-12-04, lab):** the lab engine processed a tone at 10 % (−43 dB on the
 loopback) and was killed with `kill -9`. The loopback went straight back to −23 dB (the tone's
-unprocessed level), the next 20 ms bin. Afterwards `scripts/lab.sh list` showed no Mezzo aggregate
+unprocessed level), the next 20 ms bin. Afterwards `scripts/lab.sh list` showed no Dually aggregate
 devices and no visible taps. Private taps and aggregates die with their process.
 
 **Manual part (⏳):**
 
-1. Play music with Mezzo set to 50 % for that app.
-2. `kill -9 $(pgrep -x Mezzo)` (or Activity Monitor → Force Quit).
+1. Play music with Dually set to 50 % for that app.
+2. `kill -9 $(pgrep -x Dually)` (or Activity Monitor → Force Quit).
 3. **Expect:** the music is immediately at its normal level.
-4. In Audio MIDI Setup, **expect** no "Mezzo …" devices.
-5. Reopen Mezzo. **Expect:** it starts normally (one unclean exit doesn't trigger safe mode). Kill
+4. In Audio MIDI Setup, **expect** no "Dually …" devices.
+5. Reopen Dually. **Expect:** it starts normally (one unclean exit doesn't trigger safe mode). Kill
    it twice in a row and reopen. **Expect:** a "Safe mode" notice, with processing paused.
 
 ### Scenario I: many apps at once
@@ -234,12 +237,12 @@ Always. No pipeline failed or stalled, and every one was released.
 ### Scenario J: deny the permission, then grant it
 
 1. Reset the permission: in System Settings → Privacy & Security → Screen & System Audio Recording,
-   select Mezzo and click −.
-2. Open Mezzo. In onboarding, click "Ask macOS Now", then **Don't Allow**.
+   select Dually and click −.
+2. Open Dually. In onboarding, click "Ask macOS Now", then **Don't Allow**.
 3. Set an app to 50 % and play it. **Expect:** the app plays at its normal level (never silenced).
    After about 5 s the panel shows "Waiting for audio access" with an "Open System Settings"
    button.
-4. Click the button, allow Mezzo, quit and reopen it.
+4. Click the button, allow Dually, quit and reopen it.
 5. **Expect:** the app is processed (at 50 %) within a fraction of a second of playing.
 
 ### Scenario K
@@ -258,14 +261,14 @@ pipelines running. After each cycle it checks for leftover taps, aggregates, thr
 
 **Manual part (⏳):**
 
-1. Leave Mezzo running for a full working day with normal use (calls, music, sleep, device
+1. Leave Dually running for a full working day with normal use (calls, music, sleep, device
    changes).
-2. In Activity Monitor, note Mezzo's Memory, % CPU and Energy Impact in the morning, at midday and
+2. In Activity Monitor, note Dually's Memory, % CPU and Energy Impact in the morning, at midday and
    in the evening.
 3. **Expect:** memory under 50 MB and not climbing steadily; CPU 0.0 % while nothing is processed;
    Energy Impact near zero at idle.
-4. Quit and reopen Mezzo 20 times (`for i in {1..20}; do open -a Mezzo; sleep 3; osascript -e 'quit app "Mezzo"'; sleep 1; done`).
-   **Expect:** no leftover Mezzo devices in Audio MIDI Setup, and no safe-mode start (each quit is
+4. Quit and reopen Dually 20 times (`for i in {1..20}; do open -a Dually; sleep 3; osascript -e 'quit app "Dually"'; sleep 1; done`).
+   **Expect:** no leftover Dually devices in Audio MIDI Setup, and no safe-mode start (each quit is
    clean).
 
 ## 5. Other manual checks
@@ -275,12 +278,13 @@ pipelines running. After each cycle it checks for leftover taps, aggregates, thr
 | M1 | Settings window: the sidebar shows all eight tabs and each opens. Keyboard navigation works. VoiceOver reads the sliders' values | ⏳ |
 | M2 | Onboarding "Ask macOS Now" shows the System Audio Recording prompt | ⏳ |
 | M3 | Global shortcuts: ⌃⌥⌘R resets; a recorded mic shortcut toggles the mic; a profile shortcut switches profile; a conflicting shortcut shows a warning | ⏳ |
-| M4 | Open at login: with Mezzo in /Applications, turn it on, log out and in, and check Mezzo starts; turn it off and check it's gone from Login Items | ⏳ |
-| M5 | Remove Data and Quit: `~/Library/Application Support/Mezzo/` and `defaults read org.mezzo.Mezzo` are both gone afterwards, and the login item is removed | ⏳ |
-| M6 | `mezzo://` links: `open "mezzo://anti-ducking/off"` and `open "mezzo://anti-ducking/during-calls"` change the setting | ✅ 2026-12-04 (`settings.json` changed accordingly) |
-| M7 | Other links: `profile/<name>`, `mute-mic`, `pause`, `reset`, `panel` | ⏳ |
-| M8 | SIGTERM: `kill <pid>` quits cleanly (no crash report, no safe mode next time) | ✅ 2026-12-04 (safe-mode instance; marker removed, no crash report) |
-| M9 | Idle cost of the real app: 0.0 % CPU, footprint 21 MB (peak 27 MB) | ✅ 2026-12-04 (safe-mode instance, so processing off) |
+| M4 | Open at login: with Dually in /Applications, turn it on, log out and in, and check Dually starts; turn it off and check it's gone from Login Items | ⏳ |
+| M5 | Remove Data and Quit: `~/Library/Application Support/Dually/` and `defaults read io.github.hsingla378.dually` are both gone afterwards, and the login item is removed | ⏳ |
+| M6 | `dually://` links: `open "dually://anti-ducking/off"` and `open "dually://anti-ducking/during-calls"` change the setting | ✅ 2026-12-04, with the app's earlier `mezzo://` scheme (`settings.json` changed accordingly). Since the rename the parser is unit-tested; the app-level check with `dually://` is still ⏳ |
+| M7 | Other links: `profile/<name>`, `mute-mic`, `pause`, `reset`, `panel`. With the microphone muted, `unmute-mic` and `toggle-mic` show "Link blocked" and leave it muted; after turning on "Allow links to unmute the microphone" they unmute it | ⏳ (on 2026-12-04 a blocked `unmute-mic` left Dually running normally; the banner wasn't checked) |
+| M8 | SIGTERM: `kill <pid>` quits cleanly (no crash report, no safe mode next time) | ✅ 2026-12-04 as Mezzo (safe-mode instance; marker removed, no crash report). Dually, same day: a Quit Apple event exited within a second and removed the marker |
+| M9 | Idle cost of the real app: 0.0 % CPU, footprint 21 MB (peak 27 MB) | ✅ 2026-12-04 as Mezzo (safe-mode instance, so processing off). Dually, same day, welcome window open and permission not yet granted: 0.0 % CPU, footprint 21 MB (peak 23 MB) |
+| M14 | Moving from Mezzo: first launch copies `settings.json` from `Application Support/Mezzo` and leaves the original unchanged | ✅ 2026-12-04 (macOS 26.6.2, M5): the original's SHA-256 was unchanged; the copy differed only by the new link setting (off) and the reset welcome flag |
 | M10 | Developer ID build: the hardened runtime keeps taps working; check whether a Microphone prompt appears | ⏳ (needs a Developer ID certificate) |
 | M11 | macOS 14.x and 15.x: the scenarios above on older systems | ⏳ (only 26.6.2 tested) |
 | M12 | Intel Mac: the universal build runs and processes audio | ⏳ (built universal; not run on Intel) |

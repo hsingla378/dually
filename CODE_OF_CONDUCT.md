@@ -1,6 +1,6 @@
 # Code of conduct
 
-Mezzo is a small volunteer project. Everyone who takes part (in issues, pull requests,
+Dually is a small volunteer project. Everyone who takes part (in issues, pull requests,
 discussions or anywhere else the project lives) agrees to:
 
 - Be respectful and assume good faith. Disagree about ideas, not people.

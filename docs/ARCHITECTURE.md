@@ -1,28 +1,28 @@
 # Architecture
 
-Mezzo is one menu bar app. It is a Swift package with no third-party dependencies and no audio
+Dually is one menu bar app. It is a Swift package with no third-party dependencies and no audio
 driver, helper tool or kernel extension. Everything runs in the user's own process.
 
 ## Modules
 
 | Module | Lines | What it owns | Depends on |
 |---|---:|---|---|
-| `CMezzoRT` | ~140 | C11 atomics and the parameter struct shared with the audio thread | (none) |
-| `MezzoDSP` | ~750 | Real-time processing chain: biquad EQ, stereo tools, compressor, loudness AGC, look-ahead limiter, meters | CMezzoRT |
-| `MezzoCore` | ~1,280 | Settings model and storage, the **Planner** (all policy), call detection, EQ presets and AutoEQ parsing, automation rules, volume taper | MezzoDSP |
-| `MezzoAudio` | ~1,940 | Core Audio: process and device discovery, process taps, private aggregates, IOProcs, duck exemption, the **AudioEngine** control plane | MezzoCore, MezzoDSP |
-| `MezzoApp` | ~3,530 | AppKit and SwiftUI: menu bar item, panel, settings window, onboarding, hotkeys, URL scheme, profiles and automation, safe mode | all of the above |
-| `MezzoLab` | ~860 | `mezzo-lab`, a command-line test rig that drives the real engine against its own child processes (never the user's apps) | MezzoAudio, MezzoCore |
+| `CDuallyRT` | ~140 | C11 atomics and the parameter struct shared with the audio thread | (none) |
+| `DuallyDSP` | ~750 | Real-time processing chain: biquad EQ, stereo tools, compressor, loudness AGC, look-ahead limiter, meters | CDuallyRT |
+| `DuallyCore` | ~1,400 | Settings model and storage (including the one-time copy from Mezzo), the **Planner** (all policy), call detection, EQ presets and AutoEQ parsing, automation rules, volume taper, `dually://` link parsing and the microphone gate | DuallyDSP |
+| `DuallyAudio` | ~1,940 | Core Audio: process and device discovery, process taps, private aggregates, IOProcs, duck exemption, the **AudioEngine** control plane | DuallyCore, DuallyDSP |
+| `DuallyApp` | ~3,630 | AppKit and SwiftUI: menu bar item, panel, settings window, onboarding, hotkeys, URL scheme, profiles and automation, safe mode | all of the above |
+| `DuallyLab` | ~860 | `dually-lab`, a command-line test rig that drives the real engine against its own child processes (never the user's apps) | DuallyAudio, DuallyCore |
 
-The split follows one rule: **everything that decides belongs to `MezzoCore` and is pure; everything
-that touches Core Audio belongs to `MezzoAudio` and decides nothing.** The Planner can therefore be
+The split follows one rule: **everything that decides belongs to `DuallyCore` and is pure; everything
+that touches Core Audio belongs to `DuallyAudio` and decides nothing.** The Planner can therefore be
 unit-tested without audio hardware, and the engine stays a thin layer that makes Core Audio match
 the plan.
 
 ## Data flow
 
 ```
- User (panel, settings, hotkey, mezzo:// link, automation rule)
+ User (panel, settings, hotkey, dually:// link, automation rule)
    │
    ▼
  AppModel  (@MainActor, @Observable)  ──── saves ───▶ settings.json (atomic, 0600, debounced)
@@ -76,7 +76,7 @@ what it has and reconciles again.
 
 How state crosses the boundaries:
 
-- **UI → engine:** `MezzoSettings` is a value type. The model hands the engine a copy.
+- **UI → engine:** `DuallySettings` is a value type. The model hands the engine a copy.
 - **Engine → UI:** an immutable `EngineSnapshot`, delivered on the main queue.
 - **Engine → audio thread:** a parameter block published through a seqlock. The audio thread
   detects a torn read and keeps the previous block for that buffer, so it never waits.
@@ -111,7 +111,7 @@ one of these applies:
 - anti-ducking is active: mode `always`, or `duringCalls` while a call is on (`antiDucking`)
 
 An app with nothing to change is never tapped. That keeps CPU at zero when nothing is adjusted, and
-it limits the purple "recording" indicator to apps Mezzo is actually changing.
+it limits the purple "recording" indicator to apps Dually is actually changing.
 
 Apps are always left alone when:
 
@@ -120,7 +120,7 @@ Apps are always left alone when:
   its echo cancellation.
 - **They play to an aggregate or multi-output device:** an aggregate can't contain another aggregate.
   The app is listed under Diagnostics → Skipped apps with the reason.
-- **They are Mezzo itself.**
+- **They are Dually itself.**
 
 While the capture permission has not been confirmed, every plan is a **probe**: a non-muting tap
 that only listens. See [AUDIO_ENGINE.md](AUDIO_ENGINE.md#permission-probe).
@@ -141,11 +141,11 @@ Each app's chain combines three layers. `Planner.compose` does the combining:
 
 ## Settings and persistence
 
-- `~/Library/Application Support/Mezzo/settings.json`: one JSON document, with a schema version.
+- `~/Library/Application Support/Dually/settings.json`: one JSON document, with a schema version.
 - Writes are debounced (0.5 s), go through a temporary file and a rename (atomic), and leave the
   file readable by the user only (0600) in a folder that is 0700.
 - Every field decodes with a default, so a file from an older version loads, and a missing key never
-  breaks loading. A file written by a newer Mezzo is backed up before this version first overwrites it.
+  breaks loading. A file written by a newer Dually is backed up before this version first overwrites it.
 - A file that can't be parsed is moved aside as `settings.corrupt-<date>.json`, never deleted.
 - `running.marker` holds the number of unclean launches in a row (see Safe mode).
 
@@ -157,12 +157,12 @@ browser shares one entry.
 
 | Layer | Where | What it protects against |
 |---|---|---|
-| Private taps and private aggregates | `TapPrimitives` | If Mezzo crashes, coreaudiod destroys them, and a `mutedWhenTapped` app becomes audible again immediately (measured, Scenario H) |
+| Private taps and private aggregates | `TapPrimitives` | If Dually crashes, coreaudiod destroys them, and a `mutedWhenTapped` app becomes audible again immediately (measured, Scenario H) |
 | Build order | `AppPipeline.init` | A failure at any step destroys the tap. An app is never left muted by a half-built pipeline |
 | Watchdog | `AudioEngine.watchdogTick` | An IOProc that stops running for 3 s (4 s grace at start) is torn down and retried with back-off: 2, 4, 8 … up to 60 s |
 | Shutdown | `AudioEngine.shutdown` | On quit: releases every app, drops the duck holds and unmutes the microphone, synchronously |
-| Emergency reset | ⌃⌥⌘R, menu, `mezzo://reset` | Releases everything and turns processing off |
-| Safe mode | `SafeMode` | Two unclean exits in a row, Shift held at launch, or `--safe-mode` start Mezzo with processing paused. Settings are not changed |
+| Emergency reset | ⌃⌥⌘R, menu, `dually://reset` | Releases everything and turns processing off |
+| Safe mode | `SafeMode` | Two unclean exits in a row, Shift held at launch, or `--safe-mode` start Dually with processing paused. Settings are not changed |
 | Suspend on sleep and on a fast user switch | `AppDelegate` | Everything is released before sleep or when the user's session goes inactive. It is rebuilt 1.5 s after wake, or 0.5 s after the session becomes active again |
 | Mute until ready | `ProcessingChain.primeGain` | The saved volume applies from the first sample, so there is no full-volume burst |
 | Sanitising | `ProcessingChain.process` | A NaN or Inf sample from a misbehaving app is replaced with 0 before it reaches the filters |
@@ -179,7 +179,7 @@ browser shares one entry.
 - `Views/`: SwiftUI. Every visible control is wired to real state. Where something can't work
   (anti-ducking unavailable, an app on an aggregate device), the UI says so instead of showing a
   dead control.
-- `Debug/UIRenderer` (debug builds only): `Mezzo --render-ui <folder>` draws every screen with sample
+- `Debug/UIRenderer` (debug builds only): `Dually --render-ui <folder>` draws every screen with sample
   data into PNGs (`docs/images`). It never starts the audio engine.
 
 ## Why not…

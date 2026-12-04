@@ -1,4 +1,4 @@
-# Mezzo: Technical Feasibility (Core Audio)
+# Dually: Technical Feasibility (Core Audio)
 
 Research date: 2026-12-04. Target: free, open-source, driverless macOS app in Swift. It covers per-app volume, mute and boost, per-app output routing, per-app EQ and, as the top priority, **keeping other audio from being ducked during calls**.
 
@@ -60,7 +60,7 @@ Sources: `CoreAudio.framework/Headers/CATapDescription.h`, `AudioHardwareTapping
 - `Muted`: audio goes to the tap only.
 - `MutedWhenTapped`: audio goes to the hardware "until the tap is read by another audio client. For the duration of the read activity on the tap no audio is sent to the audio hardware."
 
-**→ Use `.mutedWhenTapped`.** If Mezzo crashes or stops reading, the app plays directly again. SoundU's ARCHITECTURE.md describes exactly this behavior as its "Never silent" guarantee (Reported).
+**→ Use `.mutedWhenTapped`.** If Dually crashes or stops reading, the app plays directly again. SoundU's ARCHITECTURE.md describes exactly this behavior as its "Never silent" guarantee (Reported).
 
 **System object properties** (all in `AudioHardware.h`; enum constants have **no per-constant availability macro**, Verified):
 
@@ -165,7 +165,7 @@ In the IOProc, the tap arrives as *input*. The physical device appears as *outpu
 | Takes effect | Users report the grant needs an app relaunch | Reported ([FineTune troubleshooting](https://github.com/ronitsingh10/FineTune/blob/main/guide/troubleshooting.md)) |
 | Hardened runtime | Notarization requires the hardened runtime | Verified ([Apple: Hardened Runtime](https://developer.apple.com/documentation/security/hardened-runtime)) |
 | Entitlement | `com.apple.security.device.audio-input` is used by AudioCap (sandboxed), SoundU and Unduck Pro (hardened). A forum post says taps work in the App Sandbox with it, "no microphone usage string is required for a tap". **Whether taps fail without it is untested.** Apple DTS says that with this entitlement, `AudioDeviceCreateIOProcID` on a device **that has inputs** shows the mic prompt. So never include headset inputs in the aggregate | Verified (code); Reported ([848578](https://developer.apple.com/forums/thread/848578), [743077](https://developer.apple.com/forums/thread/743077)); need is Speculative → PoC E7 |
-| Sandbox | Taps work sandboxed (AudioCap). Mezzo's other needs push toward **no sandbox**: TCC SPI, `AudioDeviceDuck`, private IOKit for DDC, and an Accessibility event tap for media keys | Reported; Speculative for the IOKit-in-sandbox part |
+| Sandbox | Taps work sandboxed (AudioCap). Dually's other needs push toward **no sandbox**: TCC SPI, `AudioDeviceDuck`, private IOKit for DDC, and an Accessibility event tap for media keys | Reported; Speculative for the IOKit-in-sandbox part |
 | Monthly re-auth (15+) | Sequoia's monthly "Allow for one month" prompt targets screen-capture APIs. I found **no report** of it for audio-only taps, and FineTune (10k stars) has no such issue | Reported ([9to5Mac](https://9to5mac.com/2024/08/14/macos-sequoia-screen-recording-prompt-monthly/)); absence is not proof → keep watching |
 
 ---
@@ -237,9 +237,9 @@ In the IOProc, the tap arrives as *input*. The physical device appears as *outpu
 | Duckproof, CallLane | Virtual AudioServerPlugIn (BlackHole-derived). The call app outputs to it, so only that device is ducked. Needs a driver and a manual per-app output choice. Adds 10–20 ms | GPL-3.0 (driver); CallLane app is paid and closed | Reported (vendor) |
 | SoundSource | Closed source. Its release notes mention alternate capture for FaceTime and WhatsApp. I found no public statement on how it handles ducking | proprietary | Unknown |
 
-### C.6 Recommended ducking strategy for Mezzo
+### C.6 Recommended ducking strategy for Dually
 
-1. **Always:** never tap call apps. During a call, make sure every audible non-call app is routed through Mezzo: a per-app `.mutedWhenTapped` tap, or one global "exclude {call apps, self}" tap.
+1. **Always:** never tap call apps. During a call, make sure every audible non-call app is routed through Dually: a per-app `.mutedWhenTapped` tap, or one global "exclude {call apps, self}" tap.
 2. **Layer 1 (SPI, default on, detected at runtime):**
    - Resolve `AudioDeviceDuck` with `dlsym`.
    - Hold `AudioDeviceDuck(physicalOutput, 0.999, nil, 0)` on every device we render to.
@@ -247,7 +247,7 @@ In the IOProc, the tap arrives as *input*. The physical device appears as *outpu
    - Release with `1.0` when the feature is turned off.
    - If the symbol is missing, degrade silently.
 3. **Layer 2 (SPI fallback):** set `'nodk'` = 1 if `AudioObjectIsPropertySettable` says yes.
-4. **Layer 3 (public API only, experimental):** create, but never initialize or start, a `kAudioUnitSubType_VoiceProcessingIO` instance with ducking level Min. Per cubeb, the duck happens at *creation* on 14, which should make Mezzo a ducker using only public API. Its side effect would be about −8 dB on non-ducker clients that are not routed through us. **Speculative → PoC E3.** We must check whether creation alone opens the mic, shows the indicator, prompts TCC or forces HFP.
+4. **Layer 3 (public API only, experimental):** create, but never initialize or start, a `kAudioUnitSubType_VoiceProcessingIO` instance with ducking level Min. Per cubeb, the duck happens at *creation* on 14, which should make Dually a ducker using only public API. Its side effect would be about −8 dB on non-ducker clients that are not routed through us. **Speculative → PoC E3.** We must check whether creation alone opens the mic, shows the indicator, prompts TCC or forces HFP.
 5. **Layer 4 (public API only):** a gain-compensation fallback with a limiter (the #311 approach).
 6. **UX caveat (Speculative):** on built-in *speakers*, full-level media during a call feeds the mic and burdens the call app's echo canceller. Default to "keep full volume" on headphones. On speakers, offer a user-chosen partial duck (for example −6 dB).
 
@@ -258,7 +258,7 @@ In the IOProc, the tap arrives as *input*. The physical device appears as *outpu
 - **Apple's description of the two modes.** "The first mode is for listening to higher-quality audio. The second mode is for both speaking through the microphone and listening." If you open "an app that uses the Bluetooth headphones' microphone, audio quality and volume are reduced" until the mic is no longer in use (Verified, [Apple Support 102217](https://support.apple.com/102217)).
 - **Using a different mic keeps the high-quality mode.** That follows from Apple's wording ("uses the Bluetooth headphones' microphone"). Utilities such as CallLane, Duckproof, MicLock and SoundSource 6's "Output Only" mode keep the *system default input* on the built-in mic. **Limitation:** an app that explicitly selects the AirPods mic still forces HFP. One user report says HFP can engage even when AirPods aren't the selected input (Reported, [CallLane comparison](https://calllane.app/mac-apps-that-keep-airpods-in-high-quality), Apple Community).
   - Public API to do this: setting `kAudioHardwarePropertyDefaultInputDevice` (Verified header).
-- **Mezzo's own aggregates must never open a headset's input streams.** Opening them triggers HFP and a mic TCC prompt. Use `kAudioDevicePropertyIOProcStreamUsage` (`'suse'`) to enable only the tap's input stream (Reported: [zernonia](https://dev.to/zernonia/per-app-volume-on-macos-without-an-audio-driver-fnb), SoundU; header semantics Verified).
+- **Dually's own aggregates must never open a headset's input streams.** Opening them triggers HFP and a mic TCC prompt. Use `kAudioDevicePropertyIOProcStreamUsage` (`'suse'`) to enable only the tap's input stream (Reported: [zernonia](https://dev.to/zernonia/per-app-volume-on-macos-without-an-audio-driver-fnb), SoundU; header semantics Verified).
   - Caveat: DTS says the mic prompt fires at `AudioDeviceCreateIOProcID`, which happens *before* stream usage can be set ([743077](https://developer.apple.com/forums/thread/743077), Reported). Test this with AirPods and USB headsets (PoC E6).
 - **Detection APIs** (Verified header, `AudioHardwareBase.h`):
   - `kAudioDevicePropertyTransportType` `'tran'`, returning `kAudioDeviceTransportTypeBluetooth = 'blue'` or `kAudioDeviceTransportTypeBluetoothLE = 'blea'`.
@@ -276,7 +276,7 @@ In the IOProc, the tap arrives as *input*. The physical device appears as *outpu
 
 Licenses come from the GitHub API (`spdx_id`) and the LICENSE files, read on 2026-12-04.
 
-| Project | URL | License (SPDX) | Activity | What to learn | Reuse in MIT/Apache Mezzo? |
+| Project | URL | License (SPDX) | Activity | What to learn | Reuse in MIT/Apache Dually? |
 |---|---|---|---|---|---|
 | FineTune | https://github.com/ronitsingh10/FineTune | **GPL-3.0** | active; last push 2026-07; 10.3k stars; macOS 15+ | Closest feature match: per-app volume, routing, EQ, AutoEQ, DDC. Its issues are a quirk catalogue; PR #482 covers ducking | **Ideas only.** No copied or closely paraphrased code |
 | AudioCap (insidegui) | https://github.com/insidegui/AudioCap | **BSD-2-Clause** | last push 2025-08 | Canonical tap and aggregate setup; TCC SPI preflight/request | Yes, keep the copyright notice |
@@ -296,10 +296,10 @@ Licenses come from the GitHub API (`spdx_id`) and the LICENSE files, read on 202
 
 **License implications (not legal advice):**
 
-- If you **copy or adapt code** from GPL projects (FineTune, Background Music, SoundU, ShutTheDuckOff, BlackHole, Duckproof, the CallLane driver), the combined work must be distributed under the GPL. That is incompatible with an MIT or Apache-2.0 Mezzo.
+- If you **copy or adapt code** from GPL projects (FineTune, Background Music, SoundU, ShutTheDuckOff, BlackHole, Duckproof, the CallLane driver), the combined work must be distributed under the GPL. That is incompatible with an MIT or Apache-2.0 Dually.
 - API facts are not copyrightable expression: selector names, call order, the fact that 0.999 exempts a process, the logged scalar. Re-implement from headers and from these notes, and do not keep GPL source open beside you while writing.
 - Apache-2.0 code (eqMac) can be included in either an MIT or an Apache-2.0 project if you keep its LICENSE and NOTICE and mark your changes.
-- Choose Apache-2.0 for Mezzo if you want an explicit patent grant.
+- Choose Apache-2.0 for Dually if you want an explicit patent grant.
 
 ---
 
@@ -316,7 +316,7 @@ Licenses come from the GitHub API (`spdx_id`) and the LICENSE files, read on 202
   - It probably won't work in the sandbox (Speculative), and it is not allowed in the App Store.
   - Writes are slow, so debounce slider changes.
 - **HDMI/DisplayPort audio devices expose no `kAudioDevicePropertyVolumeScalar` or `kAudioDevicePropertyMute`.** System Settings disables the slider and the volume keys do nothing. A public-API fix works: tap with `.mutedWhenTapped`, use a private aggregate whose main sub-device is the display, and scale in the IOProc. It also works sandboxed with `audio-input` (Reported, [forum 848578](https://developer.apple.com/forums/thread/848578), FB24965962). FineTune adds that some HDMI devices advertise a slider that doesn't actually work, and offers "force software volume" (Reported).
-- **Recommendation for Mezzo:** software volume via taps first, because it is public and already part of our engine. DDC is an optional, off-by-default extra, isolated in its own module.
+- **Recommendation for Dually:** software volume via taps first, because it is public and already part of our engine. DDC is an optional, off-by-default extra, isolated in its own module.
 
 ---
 
@@ -396,7 +396,7 @@ UI (menu bar)
 3. **Tap reliability:** all-zero states, Bluetooth latency, sample-rate changes, stale taps, AirPlay breakage, and interference when another tap app (FineTune, SoundSource) runs. Mitigation: watchdog and rebuild, detect and warn about conflicting apps, an "ignore app" list.
 4. **Call-app interaction:** tapping call apps breaks echo cancellation, browser calls look like ordinary browser audio, and FaceTime ducks about a second before it opens the mic. Mitigation: never tap known call processes, hold the duck guard whenever the engine runs (not only during calls), and let users mark apps.
 5. **Speakers and echo:** un-ducked media on speakers leaks into the call. Mitigation: a headphone-aware default (§C.6).
-6. **Bluetooth HFP:** Mezzo must never open headset inputs. Other apps naming the AirPods mic still force HFP.
+6. **Bluetooth HFP:** Dually must never open headset inputs. Other apps naming the AirPods mic still force HFP.
 7. **macOS 27 and later drift:** stricter TCC enforcement already reported; private IOKit DDC breakage.
 8. **Licensing:** no GPL code; AutoEq data rights are unclear.
 9. **No Mac App Store distribution** because of the SPI. Notarization alone is fine: Electron strips `AudioDeviceDuck` only for MAS builds.

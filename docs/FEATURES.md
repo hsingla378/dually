@@ -1,6 +1,6 @@
 # Feature status
 
-Every feature, what state it's in, and how it was checked. Updated 2026-12-04, Mezzo 0.1.0.
+Every feature, what state it's in, and how it was checked. Updated 2026-12-04, Dually 0.1.0.
 
 ## Status categories
 
@@ -41,7 +41,7 @@ tested on 26.6.2 (Apple silicon) only, unless the row says otherwise.
 |---|---|---|---|---|
 | Volume 0–400 % with limiter | ✅ | Processing chain; Limiter guarantees; Volume slider curve; lab E11 (−43 dB at 10 %) | Scenario I listening: ⏳ | Heavy boosts sound compressed |
 | Mute (click-free ramp) | ✅ | Processing chain: `Mute ramps to digital silence` | ⏳ (UI) | |
-| Level meters | 🟠 | Processing chain: `Meter reports the processed level` | ⏳ (UI) | Only for apps Mezzo is processing |
+| Level meters | 🟠 | Processing chain: `Meter reports the processed level` | ⏳ (UI) | Only for apps Dually is processing |
 | Pin, hide, search, sort | 🟡 | (UI only) | M1: ⏳ | |
 | Settings remembered per app (stable ID) | ✅ | Settings persistence | ⏳ | |
 | Helper processes grouped under their app | 🟡 | (needs real apps) | ⏳ | Uses an undocumented, read-only lookup |
@@ -57,7 +57,7 @@ tested on 26.6.2 (Apple silicon) only, unless the row says otherwise.
 | Preferred device with fallback | 🟡 | Planner: `preferredPicks…`, `preferredFallsBack…` | Scenarios D, F: ⏳ | |
 | Several devices at once (multi-output) | 🟡 | Planner: `multiOutput…`; Output mapping (9 tests) | Scenario D: ⏳ | Up to 4 devices |
 | Per-app balance and mono | ✅ | Processing chain: balance, mono | ⏳ (listening) | |
-| Per-device software volume, balance, mono | ✅ | Composition | ⏳ | Applies only to apps Mezzo processes |
+| Per-device software volume, balance, mono | ✅ | Composition | ⏳ | Applies only to apps Dually processes |
 | Output and input picker, system volume and mute | 🟡 | (Core Audio calls) | ⏳ | |
 | Device priority lists, automatic switching | 🟡 | (engine) | Scenario F: ⏳ | Acts on connect and disconnect only |
 | Apps on aggregate devices | ⛔ | Planner: `aggregateOutputsAreSkippedWithAReason` | n/a | Aggregates can't be nested; listed in Diagnostics |
@@ -70,8 +70,8 @@ tested on 26.6.2 (Apple silicon) only, unless the row says otherwise.
 |---|---|---|---|---|
 | Use the Mac's microphone when headphones connect | 🟡 | (engine; startup fix verified: no switch at launch) | Scenario E: ⏳ | Only at connect; an app can still pick the headset microphone |
 | Warning when headphones drop to call quality, with a fix button | 🟡 | (UI) | Scenario E: ⏳ | |
-| Mezzo never opens a headset microphone | ✅ | Measured: no input devices in use while processing (EXPERIMENTS) | n/a | |
-| Restore the previous input after a call | 📋 | n/a | n/a | Mezzo switches once at connect, not around calls |
+| Dually never opens a headset microphone | ✅ | Measured: no input devices in use while processing (EXPERIMENTS) | n/a | |
+| Restore the previous input after a call | 📋 | n/a | n/a | Dually switches once at connect, not around calls |
 
 ## Equalizer and effects
 
@@ -82,7 +82,7 @@ tested on 26.6.2 (Apple silicon) only, unless the row says otherwise.
 | Parametric EQ (bell, shelves, pass, notch, band pass) | ✅ | Biquad design (4 tests) | ⏳ (UI) | |
 | Preamp | ✅ | Processing chain: `Preamp attenuates before the EQ` | n/a | |
 | 17 built-in presets, plus user presets | ✅ | EQ presets: `builtInsAreTenBandAndNeverClip…` | ⏳ (UI) | |
-| Import and export (AutoEQ / Equalizer APO text, Mezzo JSON) | ✅ | EQ presets (10 tests, including clamping of hostile values) | ⏳ (UI) | 1 MB file limit; 10 filters |
+| Import and export (AutoEQ / Equalizer APO text, Dually JSON) | ✅ | EQ presets (10 tests, including clamping of hostile values) | ⏳ (UI) | 1 MB file limit; 10 filters |
 | Night mode (compressor) | ✅ | Processing chain: compressor | ⏳ (listening) | |
 | Loudness levelling | ✅ | Processing chain: loudness normaliser | ⏳ (listening) | Slow by design (~1.5 s glide) |
 | Stereo width | ✅ | Composition: `effectsMapToDSPStages` | ⏳ (listening) | |
@@ -92,9 +92,10 @@ tested on 26.6.2 (Apple silicon) only, unless the row says otherwise.
 | Feature | Status | Automated tests | Manual | Known limitations |
 |---|---|---|---|---|
 | Profiles: save, update, switch, delete | 🟡 | (settings round trip) | ⏳ | Default devices aren't part of a profile |
-| Automation: app running, call, device connected, schedule; revert when ended | ✅ | Automation (5 tests, including overlapping rules) | ⏳ (UI) | Schedules fire only while Mezzo runs |
+| Automation: app running, call, device connected, schedule; revert when ended | ✅ | Automation (5 tests, including overlapping rules) | ⏳ (UI) | Schedules fire only while Dually runs |
 | Global keyboard shortcuts (reset, panel, mic, anti-ducking, profiles) | 🟡 | (UI) | M3: ⏳ | |
-| `mezzo://` URL scheme (for Shortcuts and scripts) | 🟠 | n/a | M6 ✅ (anti-ducking links); M7 ⏳ (others) | |
+| `dually://` URL scheme (for Shortcuts and scripts) | 🟠 | dually:// links (9 tests: parsing) | M6 ✅ (with the earlier `mezzo://` scheme); M7 ⏳ | Any app or web page can open a link; see the next row |
+| Links can't unmute the microphone unless allowed (Settings → Shortcuts) | ✅ | dually:// links (gate: mute always, unmute only when allowed, `toggle-mic` while muted blocked, default off) | M7: ⏳ (banner) | |
 | Native Shortcuts actions (App Intents) | 📋 | n/a | n/a | Needs an Xcode build ([KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md)) |
 | Microphone mute (shortcut, menu, link) | 🟡 | (engine) | M3, M7: ⏳ | Stays muted after a crash |
 
@@ -111,6 +112,7 @@ tested on 26.6.2 (Apple silicon) only, unless the row says otherwise.
 | coreaudiod restart recovery | 🟡 | (engine) | ⏳ | Not testable without admin rights |
 | No leaks over long runs | ✅ | lab soak, 70 cycles: heap flat, `leaks` 0 (one leak found and fixed 2026-12-04) | Scenario K: ⏳ (a day of real use) | |
 | Settings: atomic writes, migration, corrupt-file recovery | ✅ | Settings persistence (6 tests) | n/a | |
+| Settings carried over from Mezzo (the app's earlier name), old folder kept | ✅ | Rename from Mezzo (6 tests) | M14 ✅ | The permission must be granted again ([PERMISSIONS.md](PERMISSIONS.md#after-the-rename-from-mezzo)) |
 | Permission never mutes an app silently (probe first) | ✅ | Planner: permission safety; lab E11a | Scenario J: ⏳ | Can't tell "denied" from silence |
 | Clean quit (SIGTERM, logout) | ✅ | M8 (2026-12-04) | n/a | |
 
@@ -132,7 +134,7 @@ tested on 26.6.2 (Apple silicon) only, unless the row says otherwise.
 |---|---|---|---|---|
 | DDC/CI external monitor volume | 🚫 | n/a | n/a | Needs private `IOAVService` on Apple silicon |
 | Per-tab browser volume | ⛔ | n/a | n/a | macOS reports audio per process, not per tab |
-| Recording audio | Not offered | n/a | n/a | By design: Mezzo never records |
+| Recording audio | Not offered | n/a | n/a | By design: Dually never records |
 
 ## Distribution
 

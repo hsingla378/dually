@@ -1,4 +1,4 @@
-# Mezzo: Competitor Matrix
+# Dually: Competitor Matrix
 
 **Research date: 2026-12-04.** Target: free, open-source native macOS audio manager (per-app mixer, anti-ducking, per-app routing, EQ, Bluetooth mic handling, profiles). Min macOS 14.2 (process taps); dev machine on macOS 26 (Tahoe).
 
@@ -17,8 +17,8 @@
    - **D. Gain compensation only** (raise other apps above 100%): suggested as a manual workaround by https://promactools.com/guides/mac-lowers-volume-during-calls/ [C]; FineTune users can use 2x/3x/4x boost [V].
 4. **FineTune and SoundSource do NOT market anti-ducking.** FineTune's troubleshooting doc says tapping a calling app (FaceTime, WhatsApp) can *break echo cancellation and cause ducking*; the fix is to "ignore" the app (remove its tap). [V: https://raw.githubusercontent.com/ronitsingh10/FineTune/main/guide/troubleshooting.md] Rogue Amoeba's own forum-reported workaround for FaceTime echo with SoundSource is to bypass FaceTime (per user report) [C: https://forums.macrumors.com/threads/disable-facetime-ducking-of-other-sounds.2400923 (search-result summary; page itself returned 403)]. SoundSource's page and manual contain no ducking feature [V].
 5. **Name check.** "CallLane", "Duckproof", "Unduck Pro" **exist** (see section 2). "Volumist", "MacMixer", "SoundRadar", "SoundAnchor", "iVolume" (as a current product), "Tapster": **I found no credible product pages**; treated as not found / ambiguous (section 2.19).
-6. **Most relevant open-source code for Mezzo:** FineTune (GPL-3.0, 10.4k stars, process taps, most complete), Fader (MIT, macOS 15+, Apple Silicon only), SonicFlow (MIT, macOS 14.2+, small), Unduck Pro (MIT), CallGuard (MIT), Duckproof (GPL-3.0 driver), AudioCap (BSD-2-Clause sample), eqMac free parts (Apache-2.0, stale, Null-Audio-Server-driver based), Background Music (GPL-2.0+, alpha, HAL driver). **License caution:** reusing FineTune/Duckproof/CallLane-driver/Background Music code would force Mezzo to GPL; MIT/BSD/Apache sources are freely reusable as reference.
-7. **Whitespace for Mezzo:** nobody combines (a) driverless process-tap mixer with per-app routing/EQ, (b) a *proper* anti-ducking engine, (c) Bluetooth headset-mode (HFP) avoidance, and (d) call-aware profiles, in a notarized free app. CallLane has the Bluetooth fix but is paid/closed; FineTune has the mixer but no ducking story; Unduck Pro/CallGuard are not notarized.
+6. **Most relevant open-source code for Dually:** FineTune (GPL-3.0, 10.4k stars, process taps, most complete), Fader (MIT, macOS 15+, Apple Silicon only), SonicFlow (MIT, macOS 14.2+, small), Unduck Pro (MIT), CallGuard (MIT), Duckproof (GPL-3.0 driver), AudioCap (BSD-2-Clause sample), eqMac free parts (Apache-2.0, stale, Null-Audio-Server-driver based), Background Music (GPL-2.0+, alpha, HAL driver). **License caution:** reusing FineTune/Duckproof/CallLane-driver/Background Music code would force Dually to GPL; MIT/BSD/Apache sources are freely reusable as reference.
+7. **Whitespace for Dually:** nobody combines (a) driverless process-tap mixer with per-app routing/EQ, (b) a *proper* anti-ducking engine, (c) Bluetooth headset-mode (HFP) avoidance, and (d) call-aware profiles, in a notarized free app. CallLane has the Bluetooth fix but is paid/closed; FineTune has the mixer but no ducking story; Unduck Pro/CallGuard are not notarized.
 
 ---
 
@@ -97,7 +97,7 @@ Others found (brief): **VolumeHub** (App Store, process taps, reviewer says it f
 - Features [V]: per-app volume, mute, 2x/3x/4x boost; global hotkeys; multi-device output + per-app routing with device priority and auto-restore; 10-band EQ with 20 presets; AutoEQ import (ParametricEQ.txt); loudness compensation (ISO 226:2023); input device control, alert volume, device inspector with software-volume override; monitor DDC volume; opt-in F10 to F12 media keys with HUD; URL schemes (`finetune://reset`).
 - Permissions [V: troubleshooting.md]: Screen & System Audio Recording (app audio), Microphone (input monitoring), Accessibility (media keys only).
 - Release themes: v1.9.0 DDC crash fix; v1.8.0 smoother Bluetooth music/call profile switch (crackle); v1.6.0 Tahoe HUD; v1.4.0 connect paired Bluetooth devices; v1.3.2 crash recovery for orphaned aggregate devices, distortion with voice apps. [V]
-- Ducking: not a feature; docs warn taps on call apps may break echo cancellation and cause ducking; users must "ignore" those apps. This is Mezzo's clearest differentiation opportunity. [V]
+- Ducking: not a feature; docs warn taps on call apps may break echo cancellation and cause ducking; users must "ignore" those apps. This is Dually's clearest differentiation opportunity. [V]
 - Known conflict apps: DAWs, audio processors, VoIP tools with custom engines, Rogue Amoeba apps. [V]
 
 ### 2.9 Unduck Pro (and Unduck)
@@ -164,18 +164,18 @@ Notes: eqMac per-app mixer is Pro [V]. Fader/SoundDial/FineTune statuses from th
 
 ---
 
-## 4. Feature planning table for Mezzo
+## 4. Feature planning table for Dually
 
 Complexity: S (days), M (1 to 3 weeks), L (1 to 2 months), XL (multi-month/high risk). APIs: "taps" = `AudioHardwareCreateProcessTap` + aggregate device (macOS 14.2+), "HAL" = AudioObject properties (`kAudioDevicePropertyVolumeScalar`, default-device selectors, `kAudioHardwarePropertyProcessObjectList`, `kAudioProcessPropertyIsRunningOutput`). Process-tap permission is TCC "System Audio Recording" (Info.plist `NSAudioCaptureUsageDescription`). Apple's tap documentation page did not render for my fetch; the API/permission facts here come from the repos above (SonicFlow, Fader, FineTune, AudioCap) and are [C] until checked against the SDK headers.
 
-| Feature | Free/paid elsewhere | Mezzo? | Public API? | Virtual driver? | Permissions | Complexity | Perf impact | Known limitations |
+| Feature | Free/paid elsewhere | Dually? | Public API? | Virtual driver? | Permissions | Complexity | Perf impact | Known limitations |
 |---|---|---|---|---|---|---|---|---|
 | Per-app volume | Free: FineTune, Fader, SonicFlow, Background Music. Paid: SoundSource, SoundDial, Sound Control, eqMac Pro | **Yes (MVP)** | taps | No | System Audio Recording | M | Low (<1 to 2% CPU per SonicFlow's own numbers [C]) | One tap+aggregate per app; orphaned aggregate cleanup after crash (FineTune v1.3.2 added recovery [V]); apps with custom engines conflict [V] |
 | Per-app mute | Same | **Yes (MVP)** | taps (mute behavior) | No | System Audio Recording | S | None | Same as above |
 | >100% boost | FineTune free to 4x; SoundSource Overdrive paid | **Yes**, with limiter | taps (gain in IOProc) | No | same | S | Low | Clipping/distortion above 100% (SoundDial dev reply [V], FineTune troubleshooting [V]); needs soft limiter |
 | Per-app output routing | FineTune, Fader free; SoundSource/SoundDial paid | **Yes (MVP)** | taps + aggregate/IOProc to chosen device | No | same | M to L | Medium (ring buffer, clock drift, resampling) | Drift between tap clock and output device; Bluetooth latency; AirPlay not exposed |
 | Per-app EQ | FineTune free; SoundSource/SoundDial paid | **Later** (v1.1) | taps + AVAudioUnitEQ/biquads in IOProc | No | same | M | Low to medium | 10-band is standard; FineTune notes no preamp on manual EQ [V] |
-| System EQ | eqMac free, SoundSource | **Later** (apply EQ on master bus of Mezzo's own mix) | taps of all processes + own output | No | same | M | Low | Taps are per-process; system sounds/unlisted processes need care |
+| System EQ | eqMac free, SoundSource | **Later** (apply EQ on master bus of Dually's own mix) | taps of all processes + own output | No | same | M | Low | Taps are per-process; system sounds/unlisted processes need care |
 | Anti-ducking | Free: Unduck Pro, Duckproof, CallGuard. Paid: CallLane | **Yes (headline feature)**; ship strategy B/C first, driverless | taps; call detection via process list + `IsRunningOutput`; mic usage; no public API to change another app's ducking | **No for B/C; Yes for A** | System Audio Recording (+ Microphone only if you need input metering) | L to XL | Low to medium | See section 5. Interference with echo cancellation (FineTune [V], Unduck Pro issue #12 [V]); app coverage; Bluetooth |
 | Call detection | Unduck Pro, Duckproof, CallLane, SoundDial | **Yes** | HAL process object list + `kAudioProcessPropertyIsRunningOutput`/`...IsRunningInput` listeners (SonicFlow uses these [V]); optional bundle-ID allowlist | No | None for detection itself | M | Negligible | False positives (browser tabs, dictation); output-running is not the same as "voice processing active" [I] |
 | Bluetooth mic/quality management | CallLane paid, CallGuard free, SoundSource "Output Only" mode | **Yes (v1)** | HAL: default input device setter, device-change listeners; Bluetooth transport detection via `kAudioDevicePropertyTransportType` [I] | No | Microphone not needed to *set* default input; Bluetooth access optional for battery/connect | M | None | Only helps apps that follow the system default input; apps that open the headset mic explicitly still force HFP; Macs without built-in mic need USB mic [V CallLane] |
@@ -192,12 +192,12 @@ Complexity: S (days), M (1 to 3 weeks), L (1 to 2 months), XL (multi-month/high 
 
 ---
 
-## 5. Anti-ducking: what we know vs. what Mezzo should verify
+## 5. Anti-ducking: what we know vs. what Dually should verify
 
 **Known (verified):**
 - Ducking is triggered by the call app's voice processing and applies to other audio on the same output device. Apple documents app-side control only (`AUVoiceIO`/`AVAudioEngine` ducking config). [V: https://developer.apple.com/videos/play/wwdc2023/10235/]
 - Virtual-device strategy works because ducking is per output device. [V: CallLane, Duckproof pages]
-- Process taps capture each app's audio *before* ducking/muting (CallGuard's design depends on it) [V: https://github.com/notshevvv/CallGuard] but tapping a call app can break its echo cancellation (FineTune [V], Unduck Pro #12 [V]). Mezzo must therefore tap the *non-call* apps and leave the call app's I/O untouched (or tap it read-only/unmuted).
+- Process taps capture each app's audio *before* ducking/muting (CallGuard's design depends on it) [V: https://github.com/notshevvv/CallGuard] but tapping a call app can break its echo cancellation (FineTune [V], Unduck Pro #12 [V]). Dually must therefore tap the *non-call* apps and leave the call app's I/O untouched (or tap it read-only/unmuted).
 - Bluetooth: opening a headset's mic forces HFP/headset profile and degrades *all* output; fix is to keep default input on another mic (CallLane, CallGuard, SoundSource Output Only mode) [V].
 
 **Unknown / must prototype before committing the design:**
@@ -213,10 +213,10 @@ Complexity: S (days), M (1 to 3 weeks), L (1 to 2 months), XL (multi-month/high 
 
 ## 6. Licensing guide for reuse
 
-| Project | License | Can Mezzo copy code under a permissive license? |
+| Project | License | Can Dually copy code under a permissive license? |
 |---|---|---|
 | FineTune | GPL-3.0 | No (derivative would be GPL-3.0); study behaviour only |
-| Duckproof / CallLane driver / BlackHole | GPL-3.0 | No unless Mezzo is GPL-3.0 |
+| Duckproof / CallLane driver / BlackHole | GPL-3.0 | No unless Dually is GPL-3.0 |
 | Background Music | GPL-2.0-or-later | No |
 | Unduck Pro, CallGuard, Fader, SonicFlow | MIT | Yes with notice |
 | AppFaders, eqMac (free parts) | Apache-2.0 | Yes with notice |
@@ -224,7 +224,7 @@ Complexity: S (days), M (1 to 3 weeks), L (1 to 2 months), XL (multi-month/high 
 | MonitorControl | MIT | Yes with notice |
 | Unduck 0.1 (alecswang) | none stated | No (all rights reserved by default) |
 
-Decide Mezzo's own license first; GPL-3.0 would open the whole FineTune/BlackHole family for reuse, MIT/Apache keeps options for later commercial add-ons.
+Decide Dually's own license first; GPL-3.0 would open the whole FineTune/BlackHole family for reuse, MIT/Apache keeps options for later commercial add-ons.
 
 ---
 

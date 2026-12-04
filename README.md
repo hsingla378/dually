@@ -1,117 +1,176 @@
-# Mezzo
+<div align="center">
 
-**Per-app volume, routing and EQ for macOS, and music that doesn't duck during calls.**
+<img src="docs/images/icon.png" width="128" height="128" alt="Dually app icon">
 
-Mezzo is a free, open-source menu bar app. It works without an audio driver or kernel extension,
-using the process taps Apple added in macOS 14.2.
+# Dually
 
-<p align="center">
-  <img src="docs/images/panel-light.png" width="360" alt="The Mezzo panel: output device and volume, an active call with FaceTime, and five apps with their own volume sliders and level meters">
-  &nbsp;
-  <img src="docs/images/panel-dark.png" width="360" alt="The same panel in dark mode">
-</p>
+**Every sound. Independently.**
 
-> **Status: 0.1.0, development build.** Everything below is implemented. Most of it has been tested
-> automatically or measured on a MacBook Air (M5, macOS 26.6.2), but real-call and real-hardware
-> checks are still open. The [feature status matrix](docs/FEATURES.md) shows exactly what has been
-> verified and how. Builds are **not yet signed with a Developer ID or notarized**.
+A free menu bar app for macOS that gives every app its own volume, output and EQ,<br>
+and stops calls from turning the rest of your audio down.
+
+[![CI](https://github.com/hsingla378/dually/actions/workflows/ci.yml/badge.svg)](https://github.com/hsingla378/dually/actions/workflows/ci.yml)
+![macOS 14.2 or later](https://img.shields.io/badge/macOS-14.2%2B-blue)
+![Apple silicon and Intel](https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-universal-blue)
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+  <img src="docs/images/hero-light.png" alt="Dually's menu bar panel during a FaceTime call: Music, Safari and Podcasts each have their own volume while the call is left untouched">
+</picture>
+
+## Why Dually exists
+
+I was on a video call with a friend when a Microsoft Teams meeting came in. I joined it, but I
+couldn't hear anything in Teams while the other call was still going. That made me wonder why
+macOS and each app get to decide what I hear, instead of me.
+
+Dually started there. It has grown into a general audio tool for the Mac, built on one idea: **you
+decide what you hear, how loud it is, and where it plays.**
 
 ## What it does
 
-**Calls without ducking.** When an app uses the microphone for a call, macOS lowers ("ducks")
-every other app on the same output by about 30 dB. Mezzo keeps the apps it processes at your
-volume during calls, or at a level you choose. The call app itself is left completely alone.
-→ [How it works](docs/AUDIO_ENGINE.md#anti-ducking)
+- **Per-app volume.** Give every app its own level from 0 to 400 %, mute it, or boost a quiet one.
+  A limiter keeps boosted audio from clipping, and live meters show what each app is playing.
+- **Calls without ducking.** When an app such as FaceTime, Zoom, Microsoft Teams or WhatsApp uses
+  the microphone, macOS lowers every other app by about 30 dB. Dually keeps the apps it manages at
+  your level during calls, or at a level you pick, and leaves the call app itself alone.
+- **Send each app where you want.** Music to your headphones, a video to the speakers, or one app to
+  several outputs at once, with a fallback when a device disconnects.
+- **Equalizer and effects.** 10-band graphic or parametric EQ, system-wide, per device or per app,
+  with 17 presets and AutoEQ / Equalizer APO import. Night mode, loudness levelling and stereo width.
+- **Devices and microphones.** Pick outputs and inputs from the menu bar, set priorities for
+  automatic switching, mute the microphone with a shortcut, and keep Bluetooth headphones in
+  high-quality stereo by using the Mac's own microphone.
+- **Profiles and shortcuts.** Save a whole mix as a profile and switch with a keyboard shortcut, a
+  rule (while an app is open, during a call, when a device connects, on a schedule) or the
+  Shortcuts app.
+- **Native and light.** A SwiftUI menu bar app with no driver, no system extension and no admin
+  password. Idle CPU is near zero, and it uses about 21 MB of memory.
 
-**A mixer for every app.**
-- Volume from 0 to 400 %, with a limiter so boosts don't clip.
-- Mute, balance and mono for each app.
-- Live level meters.
-- Pin, hide, search and sort.
+Dually is new. Every feature above is implemented and the engine has 108 automated tests, but most
+real-world scenarios, such as calls in Teams, WhatsApp and Zoom or Bluetooth headsets, still need
+to be checked on real hardware. [Feature status](docs/FEATURES.md) lists what has been verified
+and how.
 
-Settings are remembered per app, and helper processes (browser tabs, Electron renderers) count as
-their app.
-
-**Send apps where you want.** Each app can follow its own choice, follow the system output, play
-on a preferred device with fallback, or play on several devices at once.
-
-**Equalizer.**
-- 10-band graphic or 10-band parametric.
-- Works system-wide, per output device (correct your headphones once) and per app.
-- 17 built-in presets, plus your own.
-- Import and export in AutoEQ / Equalizer APO text format.
-- Effects: night mode, loudness levelling and stereo width.
-
-**Devices.**
-- Pick the output and input, and set output volume and mute.
-- Software volume, balance, mono and EQ per output device.
-- Priority lists that switch the output or input automatically when devices come and go.
-- Bluetooth headsets: Mezzo moves the input to the Mac's microphone when headphones connect, so
-  they keep high-quality stereo. It also warns you when they drop to call quality.
-
-**Profiles and automation.** Save the whole mix as a profile. Switch profiles from the menu, a
-keyboard shortcut, the Shortcuts app, or a rule: while an app is open, during a call, while a
-device is connected, or on a schedule. Rules can return to the previous mix when they end.
-
-**Safe by design.**
-- ⌃⌥⌘R releases every app immediately (emergency reset).
-- After two unclean exits in a row, Mezzo starts paused. Holding Shift at launch does the same.
-- If Mezzo quits or crashes, macOS gives every app its normal audio back at once (measured, see
-  [testing](docs/TESTING.md)).
-
-## Privacy
-
-Mezzo has **no network code**, no analytics and no accounts. Audio passes through it in memory and
-is never recorded or saved. It needs one permission, **System Audio Recording**, because macOS uses
-that permission for any app that changes other apps' sound. See [Permissions](docs/PERMISSIONS.md).
-
-## Install
-
-Requires macOS 14.2 or later (Apple silicon or Intel).
-
-Until there is a signed release, build it yourself. It takes about a minute and needs only Apple's
-Command Line Tools:
-
-```bash
-xcode-select --install          # if you don't have the tools yet
-git clone <this repository> mezzo && cd mezzo
-scripts/build-app.sh
-cp -R .build/app/Mezzo.app /Applications/
-open /Applications/Mezzo.app
-```
-
-Details, including how to uninstall: [docs/INSTALLATION.md](docs/INSTALLATION.md).
-
-## Use
-
-Click the slider icon in the menu bar. Apps appear as they play sound. Click **›** on an app for
-output, balance, mono, EQ and call behaviour. Right-click the menu bar icon for quick actions.
-
-| Shortcut | Action |
-|---|---|
-| ⌃⌥⌘R | Emergency reset: release every app, pause processing |
-| (set in Settings) | Show panel · Mute microphone · Anti-ducking on/off · Switch to a profile |
-
-Scripts and the Shortcuts app can use `mezzo://` links, for example `open "mezzo://profile/Work"`.
-The full list is under Settings → Shortcuts.
-
-## Documentation
+## Screenshots
 
 | | |
 |---|---|
-| [Features and status](docs/FEATURES.md) | What works, how it was verified, what's left |
-| [Architecture](docs/ARCHITECTURE.md) · [Audio engine](docs/AUDIO_ENGINE.md) | How Mezzo is built |
-| [Permissions](docs/PERMISSIONS.md) · [Security](docs/SECURITY.md) | What Mezzo can access, and why |
-| [Testing](docs/TESTING.md) · [Performance](docs/PERFORMANCE.md) | Automated tests, manual procedures, measurements |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) | When something isn't right |
-| [Installation](docs/INSTALLATION.md) · [Release process](docs/RELEASE.md) | Building, packaging, signing |
-| [Research](docs/RESEARCH.md) | Competitors, user pain points, technical feasibility, experiments |
+| <img src="docs/images/panel-light.png" width="360" alt="The mixer panel in light mode"> | <img src="docs/images/panel-dark.png" width="360" alt="The mixer panel in dark mode"> |
+| The mixer, in light and dark | |
+| <img src="docs/images/app-options.png" width="360" alt="One app's options: output, balance, mono, equalizer and call behaviour"> | <img src="docs/images/settings-calls.png" width="420" alt="Call and anti-ducking settings"> |
+| Each app's output, balance, EQ and call behaviour | Calls and anti-ducking |
+| <img src="docs/images/settings-equalizer.png" width="420" alt="The parametric equalizer"> | <img src="docs/images/settings-devices.png" width="420" alt="Output and input devices with priority lists"> |
+| Equalizer | Devices and priorities |
+
+## Requirements
+
+- macOS 14.2 (Sonoma) or later, the first version with the audio APIs Dually uses
+- An Apple silicon or Intel Mac (universal app)
+- One permission: **System Audio Recording**, which macOS requires for any app that changes other
+  apps' sound
+
+So far Dually has been tested on macOS 26 on Apple silicon only. Reports from other versions and
+Intel Macs are very welcome.
+
+## Install
+
+**Download.** Releases are published on the [Releases page](https://github.com/hsingla378/dually/releases)
+as a DMG and a ZIP, with SHA-256 checksums. Open the DMG and drag Dually to Applications.
+
+The first releases aren't signed with an Apple Developer ID or notarized yet, so macOS asks you to
+confirm the first time you open Dually: open it once, then click **Open Anyway** in System Settings
+→ Privacy & Security. You don't need to turn off Gatekeeper. Details are in
+[Installation](docs/INSTALLATION.md).
+
+**Build from source.** It takes about a minute and needs only Apple's Command Line Tools:
+
+```bash
+git clone https://github.com/hsingla378/dually.git && cd dually
+scripts/build-app.sh
+cp -R .build/app/Dually.app /Applications/ && open /Applications/Dually.app
+```
+
+A Homebrew cask is prepared and will be submitted once releases are signed and notarized.
+
+## Getting started
+
+1. Open Dually. A slider icon appears in the menu bar and a welcome window opens.
+2. Click **Ask macOS Now** and allow **System Audio Recording**.
+3. Play something. Apps appear in the panel as they make sound; drag a slider to change one app.
+4. Click **›** on an app for its output, balance, EQ and call behaviour. Settings live under the
+   gear icon.
+
+If something sounds wrong, **⌃⌥⌘R** releases every app at once. Quitting Dually, or a crash, gives
+every app its normal sound back immediately.
+
+## Privacy and security
+
+- **Nothing leaves your Mac.** Dually has no network code, no analytics and no account. Audio passes
+  through it in memory and is never recorded or saved.
+- **One permission**, System Audio Recording, and nothing else. No driver, no helper tool, no admin
+  rights.
+- **Links can't unmute your microphone.** Shortcuts and scripts control Dually with `dually://`
+  links. Because any app or web page can open one, links can mute the microphone but not unmute it,
+  unless you allow that in Settings → Shortcuts.
+- **Two undocumented macOS functions.** Anti-ducking relies on `AudioDeviceDuck`, which macOS has
+  but doesn't document. If a future macOS removes it, Dually says so and everything else keeps
+  working. Both functions are listed with the reasons in [Security](docs/SECURITY.md).
+
+## Known limitations
+
+- Not signed with a Developer ID or notarized yet.
+- Tested only on macOS 26 and Apple silicon so far.
+- When a call starts there's about a second of ducking before Dually restores your level ("Always"
+  mode avoids it).
+- Processed apps play in stereo, and per-tab browser volume isn't possible.
+- English only, for now.
+
+The full list, with reasons and workarounds, is in [Known limitations](docs/KNOWN_LIMITATIONS.md).
+
+## Documentation
+
+| For | Read |
+|---|---|
+| Installing, updating, uninstalling | [Installation](docs/INSTALLATION.md) |
+| Fixing a problem | [Troubleshooting](docs/TROUBLESHOOTING.md) |
+| What works and how it was checked | [Feature status](docs/FEATURES.md) · [Testing](docs/TESTING.md) |
+| Permissions and privacy | [Permissions](docs/PERMISSIONS.md) · [Security](docs/SECURITY.md) |
+| How it works | [Architecture](docs/ARCHITECTURE.md) · [Audio engine](docs/AUDIO_ENGINE.md) · [Performance](docs/PERFORMANCE.md) |
+| Background research | [Research](docs/RESEARCH.md) · [Experiments](docs/EXPERIMENTS.md) |
+| Making a release | [Release process](docs/RELEASE.md) |
+
+## Roadmap
+
+- Check every call scenario on real hardware: FaceTime, Zoom, Teams, WhatsApp, two calls at once,
+  Bluetooth headsets, sleep and wake.
+- Sign with a Developer ID and notarize, then publish the Homebrew cask.
+- Automatic updates with Sparkle, once releases are signed.
+- Native Shortcuts actions (App Intents).
+- Testing on macOS 14 and 15 and on Intel Macs.
+- Translations.
+
+## Related projects
+
+If Dually doesn't fit, these may: [SoundSource](https://rogueamoeba.com/soundsource/) (commercial,
+per-app audio control), [Background Music](https://github.com/kyleneideck/BackgroundMusic) (free,
+per-app volume and auto-pause using a virtual audio device), [eqMac](https://github.com/bitgapp/eqMac)
+(system-wide equalizer and volume mixer) and [FineTune](https://github.com/ronitsingh10/FineTune)
+(open-source per-app volume). How they work is compared in [Research](docs/COMPETITOR_MATRIX.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues privately
-([SECURITY.md](SECURITY.md)).
+Bug reports with a diagnostics report (Settings → Diagnostics → Copy Report) are the most useful
+contribution, especially results from call apps and hardware that hasn't been tested yet. See
+[Contributing](CONTRIBUTING.md) for building, testing and the project's rules, and
+[Security policy](SECURITY.md) for reporting vulnerabilities privately.
 
 ## License
 
-[MIT](LICENSE). No third-party code ([notices](THIRD_PARTY_NOTICES.md)).
+The license will be confirmed before the first public release. See [LICENSE](LICENSE) for the
+current terms.
+
+Dually is an independent project. Other products also use the name Dually; this project isn't
+affiliated with them.

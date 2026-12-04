@@ -1,8 +1,8 @@
 # Audio engine
 
-How Mezzo changes another app's sound without a driver, and how it keeps that safe. The code is in
-`Sources/MezzoAudio` (Core Audio), `Sources/MezzoDSP` (signal processing) and
-`Sources/MezzoCore/Planner.swift` (policy). The measurements quoted here are in
+How Dually changes another app's sound without a driver, and how it keeps that safe. The code is in
+`Sources/DuallyAudio` (Core Audio), `Sources/DuallyDSP` (signal processing) and
+`Sources/DuallyCore/Planner.swift` (policy). The measurements quoted here are in
 [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## One pipeline per app
@@ -24,7 +24,7 @@ App's processes ──▶ private process tap (muted while tapped, stereo mix-do
 
 1. **Check the outputs.** Each output device must exist and use 32-bit float buffers.
 2. **Create the tap.** It is a `CATapDescription` over all of the app's process objects. It is
-   private, so it is visible to Mezzo only and destroyed by coreaudiod if Mezzo exits. Its mute
+   private, so it is visible to Dually only and destroyed by coreaudiod if Dually exits. Its mute
    behaviour is `mutedWhenTapped` for a rendering pipeline, and `unmuted` for a permission probe.
 3. **Create the aggregate.** It is private and holds the output device(s) plus the tap. It runs at
    the output device's sample rate.
@@ -35,7 +35,7 @@ App's processes ──▶ private process tap (muted while tapped, stereo mix-do
    `OutputMapping.slots` finds each device's preferred stereo pair
    (`kAudioDevicePropertyPreferredChannelsForStereo`). A one-channel device gets (L+R)/2.
 6. **Set the stream usage.** `kAudioDevicePropertyIOProcStreamUsage` turns on only the tap's input
-   stream. The devices' own inputs (microphones) are never opened, so Mezzo never pushes a Bluetooth
+   stream. The devices' own inputs (microphones) are never opened, so Dually never pushes a Bluetooth
    headset into call mode.
 7. **Start the IOProc.**
 
@@ -54,13 +54,13 @@ Why the split: Core Audio keeps a listener block in memory even after it has bee
 object it was registered on goes away. Measured on macOS 26.6.2: 200 blocks registered and removed
 on a live device were all still alive afterwards. An aggregate dies with its pipeline, so its
 listener is freed. A real device lives on, so a per-pipeline listener there would leak about 2.5 KB
-for every pipeline ever built. `mezzo-lab soak` found this, and the soak is now flat (see
+for every pipeline ever built. `dually-lab soak` found this, and the soak is now flat (see
 [TESTING.md](TESTING.md#scenario-k)).
 
 ### Why a tap only mutes while it is read
 
 E12 showed that a `mutedWhenTapped` tap with nobody reading it does **not** mute the app. That's
-why Mezzo can't "pre-mute" idle apps, and why a pipeline that fails before its IOProc starts never
+why Dually can't "pre-mute" idle apps, and why a pipeline that fails before its IOProc starts never
 silences anything. It is also why the first ~40 ms of a cold start play unprocessed (E11b).
 
 ## Processing chain
@@ -87,7 +87,7 @@ Rules for real-time safety:
   with an unretained context.
 - **Denormals are flushed** once a filter has decayed. They are expensive on Intel.
 
-The DSP tests in `Tests/MezzoDSPTests` measure the chain against reference signals. They check, for
+The DSP tests in `Tests/DuallyDSPTests` measure the chain against reference signals. They check, for
 example, that a +6 dB bell at 1 kHz measures +6 dB at 1 kHz and about 0 dB at 100 Hz, that the
 limiter keeps peaks under its ceiling, and that silence in gives silence out with everything on.
 
@@ -100,12 +100,12 @@ browsers in a call), coreaudiod lowers every **other** client on that output dev
 Mac that was by **30 dB**, ramping in over ~0.3–1 s (E1). It is per output device (E3). Muting the
 call app's output doesn't remove it (E4).
 
-### What Mezzo does
+### What Dually does
 
 1. **Take over the apps that should not be lowered.** Each playing app gets a pipeline. Its tap
    captures the audio **before** the duck is applied (E2).
-2. **Keep Mezzo's own output from being lowered.** Mezzo's re-rendered audio would be "other audio"
-   and ducked too (E2). So Mezzo holds `AudioDeviceDuck(device, 0.999, nil, 0)` on every device it
+2. **Keep Dually's own output from being lowered.** Dually's re-rendered audio would be "other audio"
+   and ducked too (E2). So Dually holds `AudioDeviceDuck(device, 0.999, nil, 0)` on every device it
    renders to. coreaudiod treats a process that holds a duck request as a ducker, and never ducks a
    ducker. The cost is 0.999× (−0.009 dB) on other apps, which is inaudible (E9).
 3. **Leave the call app alone.** Apps in the call are never tapped for anti-ducking. Their audio
@@ -114,14 +114,14 @@ call app's output doesn't remove it (E4).
 
 The hold follows the rendering pipelines: it is held on every device that has a rendering pipeline,
 whenever anti-ducking is not off. It is not tied to the call itself, so there is no gap when a call
-starts on a device Mezzo already renders to.
+starts on a device Dually already renders to.
 
 ### Modes
 
 | Mode | Behaviour | Trade-off (measured) |
 |---|---|---|
-| Off | macOS ducks as usual. Mezzo still applies per-app settings | (none) |
-| **During calls** (default) | When a call starts, Mezzo takes over every playing app | Apps are ducked for a moment: about 0.9 s from the start of voice processing to recovery, because macOS reports the microphone use ~0.67 s after voice processing starts (E13a). After that, no ducking for the rest of the call |
+| Off | macOS ducks as usual. Dually still applies per-app settings | (none) |
+| **During calls** (default) | When a call starts, Dually takes over every playing app | Apps are ducked for a moment: about 0.9 s from the start of voice processing to recovery, because macOS reports the microphone use ~0.67 s after voice processing starts (E13a). After that, no ducking for the rest of the call |
 | Always | Every playing app is processed all the time | No dip at call start, but more CPU while audio plays. On the virtual test device, ~2 s of dropouts while the call app set up voice processing (E13b). Needs checking on real hardware |
 
 "Other audio during calls" (Settings → Calls) sets a level for non-call apps during a call. 100 %
@@ -144,12 +144,12 @@ they switch devices. The manual override (Auto / Call on / Call off) wins over d
 The obvious public-API approach is to boost the media by the duck amount during calls. E5 showed
 the HAL applies ducking before clipping, so a 30 dB boost is lossless. But E8 showed that when the
 call ends, the duck lifts instantly, and a +30 dB boost turns into a **+19.7 dB blast** before any
-control loop can react. Mezzo doesn't do this.
+control loop can react. Dually doesn't do this.
 
 ### If `AudioDeviceDuck` goes away
 
 `AudioDeviceDuck` was public API from Mac OS X 10.7. It is still exported by CoreAudio but no longer
-in the SDK headers. Mezzo looks it up with `dlsym`. If the lookup fails:
+in the SDK headers. Dually looks it up with `dlsym`. If the lookup fails:
 
 - `antiDuckingAvailable` is false;
 - the panel and Settings → Calls say "Anti-ducking unavailable";
@@ -160,11 +160,11 @@ Nothing crashes.
 ## Permission probe
 
 macOS has **no public API** to check or request System Audio Recording. A tap without permission
-delivers silence and reports no error. Mezzo is designed so that this can never mute an app:
+delivers silence and reports no error. Dually is designed so that this can never mute an app:
 
 1. At each launch the permission is `unknown`. In that state the Planner marks every pipeline as a
    **probe**. A probe's tap is not muting and its IOProc writes nothing to the outputs: the app plays
-   normally, and Mezzo only listens.
+   normally, and Dually only listens.
 2. The first non-zero sample from any probe sets `granted`. The engine reconciles again, and probes
    become rendering pipelines (built new, then the probe removed: E12b showed a clean handover).
 3. While a probe waits, the watchdog ticks every 50 ms, so the switch happens fast. The measured
@@ -174,11 +174,11 @@ delivers silence and reports no error. Mezzo is designed so that this can never 
 5. If 5 s of probing pass with no audio, the panel shows **Waiting for audio access**, with a button
    that opens the Privacy settings.
 
-Mezzo can't tell "denied" from "this app is playing digital silence". So it never concludes
+Dually can't tell "denied" from "this app is playing digital silence". So it never concludes
 "denied": it keeps waiting, says so after 5 s, and never mutes anything in the meantime.
 
 **When the prompt appears.** macOS asks when an aggregate device that contains a tap first starts IO.
-Onboarding has an "Ask macOS Now" button. It runs a two-second probe on Mezzo's own silent process,
+Onboarding has an "Ask macOS Now" button. It runs a two-second probe on Dually's own silent process,
 so the prompt comes at a moment the user chose rather than during a call.
 
 ## Engine lifecycle
@@ -195,7 +195,7 @@ so the prompt comes at a moment the user chose rather than during a call.
 | Sleep, or the session goes inactive | `suspend()`: releases everything |
 | Wake, or the session becomes active | `resume()`: rebuilds after 1.5 s (0.5 s after a session switch) |
 | Emergency reset | Releases everything at once. The app also turns processing off so nothing is rebuilt |
-| Quit (menu, SIGTERM, SIGINT, logout) | `shutdown()`: synchronously releases everything, drops the duck holds, unmutes the microphone if Mezzo muted it |
+| Quit (menu, SIGTERM, SIGINT, logout) | `shutdown()`: synchronously releases everything, drops the duck holds, unmutes the microphone if Dually muted it |
 | Crash or `kill -9` | coreaudiod destroys the private taps and aggregates. Apps are audible again at once (Scenario H, measured) |
 
 The watchdog runs only while pipelines exist: every 1 s, or every 50 ms while probing. With nothing
@@ -207,7 +207,7 @@ Each app's row has an Output setting:
 
 | Mode | Plays to |
 |---|---|
-| Follow app (default) | Whatever the app itself chose, usually the system output. Mezzo remembers the app's last device while it is paused, so a paused app is not moved |
+| Follow app (default) | Whatever the app itself chose, usually the system output. Dually remembers the app's last device while it is paused, so a paused app is not moved |
 | System output | The current system output, even if the app picked another device |
 | Preferred device | The first connected device in the app's list. Falls back down the list, then to the app's own choice |
 | Several devices | Every connected device in the list at once, up to 4. The first is the clock and the others are drift-compensated. With none connected, the app's own choice |
@@ -218,12 +218,12 @@ otherwise at neutral settings.
 
 ## Groups of processes
 
-Browsers, Electron apps and WebKit play audio from helper processes. Mezzo groups them under the
+Browsers, Electron apps and WebKit play audio from helper processes. Dually groups them under the
 **responsible** app: the one macOS attributes the process to, as Activity Monitor and the privacy
 indicators do. It then takes the outermost `.app` bundle on that path.
 
 The responsibility lookup is `responsibility_get_pid_responsible_for_pid`, which is not in the
-public headers. It is read-only and resolved with `dlsym`. Without it, Mezzo falls back to each
+public headers. It is read-only and resolved with `dlsym`. Without it, Dually falls back to each
 process's own path. Helpers inside an app bundle still group correctly; audio played through
 WebKit's shared service is no longer attributed to the right app. A browser
 that starts a new helper mid-playback is added to the existing tap (`updateProcesses`), with no
@@ -231,9 +231,9 @@ rebuild.
 
 ## Microphone mute
 
-Mute Mic (hotkey, menu, `mezzo://mute-mic`) uses the default input's hardware mute control if it
+Mute Mic (hotkey, menu, `dually://mute-mic`) uses the default input's hardware mute control if it
 has one. Otherwise it sets the input volume to zero and remembers the old value. Unmuting or
-quitting Mezzo restores it. Pausing processing does not change the microphone. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for what
+quitting Dually restores it. Pausing processing does not change the microphone. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for what
 happens after a crash.
 
 ## Tuning constants
