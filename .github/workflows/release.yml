@@ -121,25 +121,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           SIGNING_MODE: ${{ steps.signing.outputs.mode }}
         run: |
-          {
-            if [[ $SIGNING_MODE == adhoc ]]; then
-              echo "> [!IMPORTANT]"
-              echo "> This build is **ad-hoc signed**. It isn't signed with an Apple Developer ID or notarized, so macOS"
-              echo "> blocks it the first time you open it. Open it once, then go to System Settings → Privacy & Security"
-              echo "> and click **Open Anyway** next to the message about Dually. You don't need to turn off Gatekeeper."
-              echo
-            fi
-            # The CHANGELOG section for this version, without its heading, up to the next version.
-            awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 {f = 1; next} f && /^## \[/ {exit} f' CHANGELOG.md
-            echo
-            echo "## Install"
-            echo
-            echo "Requires macOS 14.2 or later, on Apple silicon or Intel. Download the DMG, open it and drag Dually to"
-            echo "Applications. Check the download against \`SHA256SUMS\` with \`shasum -a 256 -c SHA256SUMS --ignore-missing\`."
-            echo "Full instructions, including moving from Mezzo builds: [Installation](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/INSTALLATION.md)."
-            echo
-            echo "What has been tested, and how: [Feature status](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/FEATURES.md)."
-          } > "$RUNNER_TEMP/notes.md"
+          scripts/release-notes.sh "$VERSION" "$SIGNING_MODE" > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
 
       - name: Create draft release
