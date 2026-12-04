@@ -8,4 +8,5 @@ CLT=/Library/Developer/CommandLineTools/Library/Developer
 if [[ "$(xcode-select -p)" == /Library/Developer/CommandLineTools* && -d "$CLT/Frameworks/Testing.framework" ]]; then
   EXTRA=(-Xswiftc -F"$CLT/Frameworks" -Xlinker -rpath -Xlinker "$CLT/Frameworks" -Xlinker -rpath -Xlinker "$CLT/usr/lib")
 fi
-swift test "${EXTRA[@]}" "$@"
+# ${EXTRA[@]+...}: macOS's bash 3.2 treats an empty array as unset under `set -u`.
+swift test ${EXTRA[@]+"${EXTRA[@]}"} "$@"
