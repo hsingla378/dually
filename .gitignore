@@ -1,0 +1,13 @@
+# SwiftPM and build output
+.build/
+.swiftpm/
+/Packages/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+
+# Packages made by scripts/package.sh
+/dist/
+
+# macOS
+.DS_Store

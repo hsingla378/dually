@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>org.mezzo.lab</string>
+<key>CFBundleName</key><string>Mezzo Lab</string>
+<key>CFBundleExecutable</key><string>mezzo-lab</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>0.0.1</string>
+<key>LSUIElement</key><true/>
+<key>LSMinimumSystemVersion</key><string>14.2</string>
+<key>NSAudioCaptureUsageDescription</key><string>Mezzo Lab measures app audio levels in memory to validate per-app volume and anti-ducking. Nothing is recorded or saved.</string>
+<key>NSMicrophoneUsageDescription</key><string>Mezzo Lab reads a loopback input and starts voice processing to measure call ducking. Nothing is recorded or saved.</string>
+</dict></plist>
