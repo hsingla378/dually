@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.hsingla378.dually</string>
+	<key>CFBundleName</key>
+	<string>Dually</string>
+	<key>CFBundleDisplayName</key>
+	<string>Dually</string>
+	<key>CFBundleExecutable</key>
+	<string>Dually</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleShortVersionString</key>
+	<string>__VERSION__</string>
+	<key>CFBundleVersion</key>
+	<string>__BUILD__</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.2</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 The Dually contributors. MIT License.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Dually changes each app's volume, EQ and output by passing its sound through Dually as it plays. Audio stays in memory on this Mac and is never recorded, saved or sent anywhere.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dually does not record from your microphone. macOS may ask because Dually can mute the microphone and watch which apps are in a call.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.hsingla378.dually</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>dually</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSSupportsAutomaticTermination</key>
+	<false/>
+	<key>NSSupportsSuddenTermination</key>
+	<false/>
+</dict>
+</plist>

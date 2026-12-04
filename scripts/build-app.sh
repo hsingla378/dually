@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds Mezzo.app into .build/app/.
+# Builds Dually.app into .build/app/.
 #
 #   scripts/build-app.sh                 release build for this Mac's architecture, ad-hoc signed
 #   scripts/build-app.sh --universal     arm64 + x86_64
 #   scripts/build-app.sh --debug         debug build (faster to compile, slower audio code)
-#   MEZZO_SIGN_IDENTITY="Developer ID Application: Name (TEAMID)" scripts/build-app.sh --universal
+#   DUALLY_SIGN_IDENTITY="Developer ID Application: Name (TEAMID)" scripts/build-app.sh --universal
 #                                        signs with hardened runtime and a timestamp, ready to notarize
 #
 # Ad-hoc builds carry an explicit designated requirement (the bundle identifier only), so a System
@@ -24,41 +24,41 @@ for arg in "$@"; do
 done
 
 VERSION=$(tr -d '[:space:]' < VERSION)
-BUILD=${MEZZO_BUILD_NUMBER:-1}
-BUNDLE_ID=org.mezzo.Mezzo
+BUILD=${DUALLY_BUILD_NUMBER:-1}
+BUNDLE_ID=io.github.hsingla378.dually
 OUT=.build/app
-APP=$OUT/Mezzo.app
+APP=$OUT/Dually.app
 
 if [[ $UNIVERSAL == 1 ]]; then
   for arch in arm64 x86_64; do
-    swift build -c "$CONFIG" --product Mezzo --triple "$arch-apple-macosx14.2" --scratch-path ".build/$arch"
+    swift build -c "$CONFIG" --product Dually --triple "$arch-apple-macosx14.2" --scratch-path ".build/$arch"
   done
-  BINARIES=(".build/arm64/$CONFIG/Mezzo" ".build/x86_64/$CONFIG/Mezzo")
+  BINARIES=(".build/arm64/$CONFIG/Dually" ".build/x86_64/$CONFIG/Dually")
 else
-  swift build -c "$CONFIG" --product Mezzo
-  BINARIES=(".build/$CONFIG/Mezzo")
+  swift build -c "$CONFIG" --product Dually
+  BINARIES=(".build/$CONFIG/Dually")
 fi
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 if [[ ${#BINARIES[@]} -gt 1 ]]; then
-  lipo -create "${BINARIES[@]}" -output "$APP/Contents/MacOS/Mezzo"
+  lipo -create "${BINARIES[@]}" -output "$APP/Contents/MacOS/Dually"
 else
-  cp "${BINARIES[0]}" "$APP/Contents/MacOS/Mezzo"
+  cp "${BINARIES[0]}" "$APP/Contents/MacOS/Dually"
 fi
-sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" Tools/Mezzo-Info.plist > "$APP/Contents/Info.plist"
+sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" Tools/Dually-Info.plist > "$APP/Contents/Info.plist"
 cp Tools/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 for f in LICENSE THIRD_PARTY_NOTICES.md; do
   [[ -f $f ]] && cp "$f" "$APP/Contents/Resources/"
 done
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-if [[ -n "${MEZZO_SIGN_IDENTITY:-}" ]]; then
-  codesign --force --options runtime --timestamp --entitlements Tools/Mezzo.entitlements \
-    --sign "$MEZZO_SIGN_IDENTITY" "$APP"
+if [[ -n "${DUALLY_SIGN_IDENTITY:-}" ]]; then
+  codesign --force --options runtime --timestamp --entitlements Tools/Dually.entitlements \
+    --sign "$DUALLY_SIGN_IDENTITY" "$APP"
 else
   codesign --force --sign - --identifier "$BUNDLE_ID" \
-    -r="designated => identifier \"$BUNDLE_ID\"" --entitlements Tools/Mezzo.entitlements "$APP"
+    -r="designated => identifier \"$BUNDLE_ID\"" --entitlements Tools/Dually.entitlements "$APP"
 fi
 codesign --verify --strict "$APP"
-echo "$APP ($VERSION build $BUILD, $(lipo -archs "$APP/Contents/MacOS/Mezzo"))"
+echo "$APP ($VERSION build $BUILD, $(lipo -archs "$APP/Contents/MacOS/Dually"))"

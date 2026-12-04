@@ -1,4 +1,4 @@
-// Draws Mezzo's app icon (three mixer faders on a rounded square) into an .iconset folder.
+// Draws Dually's app icon (three mixer faders on a rounded square) into an .iconset folder.
 // Usage: swift scripts/make-icon.swift <output.iconset>, then iconutil -c icns <output.iconset>.
 // Kept as code so the icon is reproducible and needs no design tools or third-party assets.
 import AppKit

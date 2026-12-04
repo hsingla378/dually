@@ -1,29 +1,29 @@
 #!/bin/bash
-# Packages .build/app/Mezzo.app (from scripts/build-app.sh) into dist/: a ZIP, a DMG with an
+# Packages .build/app/Dually.app (from scripts/build-app.sh) into dist/: a ZIP, a DMG with an
 # Applications shortcut, and SHA256SUMS.
 #
-# Notarization runs only when the app is signed with a Developer ID and MEZZO_NOTARY_PROFILE names
+# Notarization runs only when the app is signed with a Developer ID and DUALLY_NOTARY_PROFILE names
 # a notarytool keychain profile (xcrun notarytool store-credentials). Without both, the packages are
 # for local use and testing: say so wherever they are shared.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP=.build/app/Mezzo.app
+APP=.build/app/Dually.app
 [[ -d $APP ]] || { echo "Build the app first: scripts/build-app.sh" >&2; exit 1; }
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
 DIST=dist
-NAME="Mezzo-$VERSION"
+NAME="Dually-$VERSION"
 mkdir -p "$DIST"
 rm -f "$DIST/$NAME.zip" "$DIST/$NAME.dmg" "$DIST/SHA256SUMS"
 
 AUTHORITY=$(codesign -dvv "$APP" 2>&1 | sed -n 's/^Authority=//p' | head -1)
 NOTARIZE=0
-if [[ $AUTHORITY == "Developer ID Application:"* && -n "${MEZZO_NOTARY_PROFILE:-}" ]]; then NOTARIZE=1; fi
+if [[ $AUTHORITY == "Developer ID Application:"* && -n "${DUALLY_NOTARY_PROFILE:-}" ]]; then NOTARIZE=1; fi
 
 if [[ $NOTARIZE == 1 ]]; then
   echo "Notarizing the app ($AUTHORITY)…"
   ditto -c -k --keepParent "$APP" "$DIST/notarize.zip"
-  xcrun notarytool submit "$DIST/notarize.zip" --keychain-profile "$MEZZO_NOTARY_PROFILE" --wait
+  xcrun notarytool submit "$DIST/notarize.zip" --keychain-profile "$DUALLY_NOTARY_PROFILE" --wait
   rm "$DIST/notarize.zip"
   xcrun stapler staple "$APP"
 fi
@@ -32,15 +32,15 @@ fi
 ditto -c -k --keepParent "$APP" "$DIST/$NAME.zip"
 
 # DMG: the app plus a link to /Applications, compressed.
-STAGE=$(mktemp -d "${TMPDIR:-/tmp}/mezzo-dmg.XXXXXX")
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/dually-dmg.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
-ditto "$APP" "$STAGE/Mezzo.app"
+ditto "$APP" "$STAGE/Dually.app"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -quiet -volname "Mezzo $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DIST/$NAME.dmg"
+hdiutil create -quiet -volname "Dually $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DIST/$NAME.dmg"
 
 if [[ $NOTARIZE == 1 ]]; then
   codesign --force --timestamp --sign "${AUTHORITY}" "$DIST/$NAME.dmg"
-  xcrun notarytool submit "$DIST/$NAME.dmg" --keychain-profile "$MEZZO_NOTARY_PROFILE" --wait
+  xcrun notarytool submit "$DIST/$NAME.dmg" --keychain-profile "$DUALLY_NOTARY_PROFILE" --wait
   xcrun stapler staple "$DIST/$NAME.dmg"
 fi
 
