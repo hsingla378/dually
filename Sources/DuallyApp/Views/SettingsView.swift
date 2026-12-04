@@ -51,24 +51,11 @@ struct SettingsView: View {
             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 240)
             .toolbar(removing: .sidebarToggle)
         } detail: {
-            detail
+            SettingsTabContent(tab: $tab, eqTarget: $eqTarget)
                 .navigationTitle(tab.title)
         }
         .onAppear(perform: consumeRequest)
         .onChange(of: model.settingsRequest) { consumeRequest() }
-    }
-
-    @ViewBuilder private var detail: some View {
-        switch tab {
-        case .general: GeneralSettingsTab()
-        case .calls: CallsSettingsTab()
-        case .devices: DevicesSettingsTab(openEQ: { uid in eqTarget = .device(uid); tab = .equalizer })
-        case .equalizer: EqualizerSettingsTab(target: $eqTarget)
-        case .profiles: ProfilesSettingsTab()
-        case .shortcuts: ShortcutsSettingsTab()
-        case .diagnostics: DiagnosticsSettingsTab()
-        case .about: AboutSettingsTab()
-        }
     }
 
     private func consumeRequest() {
@@ -167,5 +154,25 @@ struct SettingLabel: View {
 extension AppModel {
     func binding<T>(_ path: WritableKeyPath<DuallySettings, T>) -> Binding<T> {
         Binding(get: { self.settings[keyPath: path] }, set: { v in self.update { $0[keyPath: path] = v } })
+    }
+}
+
+/// One settings tab without the sidebar. `--render-ui` draws it on its own, because the sidebar's
+/// material doesn't draw in an off-screen snapshot.
+struct SettingsTabContent: View {
+    @Binding var tab: SettingsRequest.Tab
+    @Binding var eqTarget: EQTarget
+
+    var body: some View {
+        switch tab {
+        case .general: GeneralSettingsTab()
+        case .calls: CallsSettingsTab()
+        case .devices: DevicesSettingsTab(openEQ: { uid in eqTarget = .device(uid); tab = .equalizer })
+        case .equalizer: EqualizerSettingsTab(target: $eqTarget)
+        case .profiles: ProfilesSettingsTab()
+        case .shortcuts: ShortcutsSettingsTab()
+        case .diagnostics: DiagnosticsSettingsTab()
+        case .about: AboutSettingsTab()
+        }
     }
 }

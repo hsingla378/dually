@@ -25,7 +25,9 @@ enum UIRenderer {
                    to: output.appendingPathComponent("panel-\(suffix).png"))
         }
         for tab in SettingsRequest.Tab.allCases {
-            render(SettingsView(tab: tab, eqTarget: tab == .equalizer ? .app(Sample.music) : .system).environment(model).frame(width: 820, height: 620), width: 820, appearance: .aqua,
+            // The tab alone: the window's sidebar doesn't draw in an off-screen snapshot.
+            let content = SettingsTabContent(tab: .constant(tab), eqTarget: .constant(tab == .equalizer ? .app(Sample.music) : .system))
+            render(content.environment(model).frame(width: 620, height: 620), width: 620, appearance: .aqua,
                    background: .windowBackgroundColor, to: output.appendingPathComponent("settings-\(tab.rawValue).png"))
         }
         render(OnboardingView(onFinish: {}).environment(model), width: 520, appearance: .aqua, background: .windowBackgroundColor,

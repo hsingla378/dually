@@ -56,13 +56,12 @@ and how.
 
 ## Screenshots
 
-| | |
-|---|---|
 | <img src="docs/images/panel-light.png" width="360" alt="The mixer panel in light mode"> | <img src="docs/images/panel-dark.png" width="360" alt="The mixer panel in dark mode"> |
-| The mixer, in light and dark | |
-| <img src="docs/images/app-options.png" width="360" alt="One app's options: output, balance, mono, equalizer and call behaviour"> | <img src="docs/images/settings-calls.png" width="420" alt="Call and anti-ducking settings"> |
+|---|---|
+| The mixer | The mixer in dark mode |
+| <img src="docs/images/app-options.png" width="360" alt="One app's options: output, balance, mono, equalizer and call behaviour"> | <img src="docs/images/settings-calls.png" width="400" alt="Call and anti-ducking settings"> |
 | Each app's output, balance, EQ and call behaviour | Calls and anti-ducking |
-| <img src="docs/images/settings-equalizer.png" width="420" alt="The parametric equalizer"> | <img src="docs/images/settings-devices.png" width="420" alt="Output and input devices with priority lists"> |
+| <img src="docs/images/settings-equalizer.png" width="400" alt="The equalizer for Music with the Bass Boost preset"> | <img src="docs/images/settings-devices.png" width="400" alt="Output devices and the output and input priority lists"> |
 | Equalizer | Devices and priorities |
 
 ## Requirements
