@@ -126,6 +126,7 @@ tested on 26.6.2 (Apple silicon) only, unless the row says otherwise.
 | Diagnostics (status, skipped apps, events, copy report) | 🟡 | Rendered | ⏳ | |
 | Accessibility (VoiceOver labels, keyboard sliders) | 🟡 | (labels in code) | M1: ⏳ | |
 | Open at login | 🟡 | n/a | M4: ⏳ | |
+| Support link (Settings → About → Buy Me a Coffee) | 🟡 | Rendered | ⏳ | Opens the page in the default browser; Dually itself makes no request |
 | Localisation | 📋 | n/a | n/a | English only |
 
 ## Extras

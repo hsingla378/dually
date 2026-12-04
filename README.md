@@ -12,6 +12,7 @@ and stops calls from turning the rest of your audio down.
 [![CI](https://github.com/hsingla378/dually/actions/workflows/ci.yml/badge.svg)](https://github.com/hsingla378/dually/actions/workflows/ci.yml)
 ![macOS 14.2 or later](https://img.shields.io/badge/macOS-14.2%2B-blue)
 ![Apple silicon and Intel](https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-universal-blue)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/himanshusingla)
 
 </div>
 
@@ -165,6 +166,13 @@ Bug reports with a diagnostics report (Settings → Diagnostics → Copy Report)
 contribution, especially results from call apps and hardware that hasn't been tested yet. See
 [Contributing](CONTRIBUTING.md) for building, testing and the project's rules, and
 [Security policy](SECURITY.md) for reporting vulnerabilities privately.
+
+## Support development
+
+Dually is developed independently, in the open. If it's become part of your day and you'd like to
+support its development, you can [buy me a coffee](https://buymeacoffee.com/himanshusingla). It's
+completely optional: contributing doesn't unlock anything, and Dually never asks. Bug reports and
+test results from your Mac help just as much (see [Contributing](#contributing)).
 
 ## License
 

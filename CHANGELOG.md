@@ -38,6 +38,8 @@ docs/INSTALLATION.md). macOS asks for the audio permission again because the app
   safe mode (or hold Shift at launch), emergency reset, clean release of every app on quit.
 - Onboarding, diagnostics with a copyable report, open at login, reset all settings, and
   "Remove Data and Quit" for uninstalling (removes the settings folder, preferences and login item).
+- Settings → About has an optional "Support Dually" section with a button that opens Dually's Buy
+  Me a Coffee page in your browser. Contributing doesn't unlock anything, and the app never asks.
 - Imported presets and settings files are treated as untrusted: EQ frequency, gain, Q and preamp
   are limited to the editor's ranges, at most 10 filters are kept, and preset files over 1 MB are
   refused.

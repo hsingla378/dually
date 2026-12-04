@@ -105,9 +105,19 @@ struct AboutSettingsTab: View {
                     Button("License Text") { NSWorkspace.shared.open(license) }
                 }
             }
+            Section("Support Dually") {
+                Text("Dually is developed independently. If it's useful to you and you'd like to support its development, you can buy me a coffee. It's completely optional and doesn't unlock anything.")
+                if let url = AboutSettingsTab.supportURL {
+                    Button("Buy Me a Coffee") { NSWorkspace.shared.open(url) }
+                        .help("Opens buymeacoffee.com in your browser")
+                }
+            }
         }
         .formStyle(.grouped)
     }
+
+    /// Opened in the default browser. Dually itself makes no network request.
+    static let supportURL = URL(string: "https://buymeacoffee.com/himanshusingla")
 }
 
 // MARK: - Onboarding
