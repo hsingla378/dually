@@ -178,8 +178,7 @@ test results from your Mac help just as much (see [Contributing](#contributing))
 
 ## License
 
-The license will be confirmed before the first public release. See [LICENSE](LICENSE) for the
-current terms.
+Dually is free and open-source software under the [MIT License](LICENSE).
 
 Dually is an independent project. Other products also use the name Dually; this project isn't
 affiliated with them.
